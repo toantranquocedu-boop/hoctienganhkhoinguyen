@@ -1,0 +1,669 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Heart, RotateCcw, Sparkles, Trophy, Volume2 } from 'lucide-react';
+import type { AppState, GameId, VocabItem } from '../types';
+import { FLYERS_VOCAB } from '../data/vocabulary';
+import { sfx, speakWord } from '../utils/audio';
+import { CrosswordGame, PuzzleFlipGame, WordHuntGame } from '../components/ExtraGames';
+
+interface GamesPageProps {
+  state: AppState;
+  initialGame?: GameId;
+  onFinishGame: (gameId: GameId, score: number, coinsEarned: number) => void;
+}
+
+function shuffle<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export const GamesPage: React.FC<GamesPageProps> = ({
+  state,
+  initialGame,
+  onFinishGame,
+}) => {
+  const isVi = state.profile.language === 'vi';
+  const [activeGame, setActiveGame] = useState<GameId | null>(initialGame || null);
+  const allWords = useMemo(() => [...state.customVocab, ...FLYERS_VOCAB], [state.customVocab]);
+
+  if (!activeGame) {
+    const games: { id: GameId; titleVi: string; titleEn: string; descVi: string; emoji: string; color: string; darkText?: boolean }[] = [
+      { id: 'whack', titleVi: 'Đập Từ Thần Tốc', titleEn: 'Whack-a-Word', descVi: 'Xem nghĩa tiếng Việt rồi chạm đúng từ tiếng Anh trong 45 giây!', emoji: '🔨', color: 'from-amber-500 to-orange-600' },
+      { id: 'spelling', titleVi: 'Ong Chính Tả', titleEn: 'Spelling Bee', descVi: 'Nghe phát âm tiếng Anh và gõ lại chính xác từng chữ cái!', emoji: '🐝', color: 'from-yellow-300 to-amber-400', darkText: true },
+      { id: 'rain', titleVi: 'Mưa Từ Vựng', titleEn: 'Word Rain', descVi: 'Bắn đúng từ đang rơi từ vũ trụ trước khi chạm đất (3 tim)!', emoji: '☄️', color: 'from-sky-500 to-indigo-600' },
+      { id: 'memory', titleVi: 'Lật Mảnh Ghép', titleEn: 'Memory Match', descVi: 'Ghép cặp thẻ tiếng Anh – nghĩa tiếng Việt với ít lượt lật nhất.', emoji: '🧩', color: 'from-emerald-500 to-teal-600' },
+      { id: 'wordhunt', titleVi: 'Truy Tìm Từ (8×8)', titleEn: 'Word Hunt', descVi: 'Tìm 5 từ vựng Flyers giấu trong bảng chữ cái ngang/dọc!', emoji: '🔎', color: 'from-violet-500 to-purple-700' },
+      { id: 'crossword', titleVi: 'Ô Chữ Bí Ẩn', titleEn: 'Crossword', descVi: 'Giải ô chữ chuẩn từ vựng A2 Flyers kèm nghe gợi ý!', emoji: '✏️', color: 'from-pink-500 to-rose-600' },
+      { id: 'puzzleflip', titleVi: 'Lật Hình Đoán Chữ', titleEn: 'Puzzle Flip', descVi: 'Mở ít ô nhất để đoán nhanh biểu tượng và từ tiếng Anh bí ẩn!', emoji: '🎁', color: 'from-cyan-500 to-blue-700' },
+    ];
+
+    return (
+      <main className="max-w-6xl mx-auto px-4 pt-4 pb-44 space-y-6">
+        <div className="text-center space-y-1">
+          <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">
+            <Sparkles className="w-3.5 h-3.5" />
+            {isVi ? 'TRẠM TRÒ CHƠI TỪ VỰNG A2 FLYERS' : 'FLYERS VOCAB ARCADE'}
+          </span>
+          <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-white">
+            {isVi ? 'Học Từ Vựng Siêu Vui' : 'Play & Master Vocabulary'}
+          </h1>
+          <p className="text-sm text-purple-100/85">
+            {isVi ? 'Trọn bộ 7 mini-game dùng kho 150+ từ Flyers thật và cộng Xu mỗi ván!' : 'All 7 mini-games use 150+ real Cambridge A2 Flyers words and award Coins!'}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {games.map((g, idx) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => {
+                sfx.click(state.profile.soundEnabled);
+                setActiveGame(g.id);
+              }}
+              className={`text-left rounded-[28px] p-5 bg-gradient-to-br ${g.color} shadow-2xl border-2 border-white/25 hover:-translate-y-1 transition-transform cursor-pointer flex flex-col justify-between min-h-[168px] ${
+                idx === 0 ? 'lg:col-span-2' : idx === 6 ? 'sm:col-span-2 lg:col-span-1' : ''
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-5xl drop-shadow">{g.emoji}</span>
+                <span className={`px-3 py-1 rounded-full text-xs font-black flex items-center gap-1 ${g.darkText ? 'bg-amber-950/20 text-amber-950' : 'bg-black/25 text-white'}`}>
+                  <Trophy className={`w-3.5 h-3.5 ${g.darkText ? 'text-amber-950' : 'text-amber-200'}`} />
+                  Kỷ lục: {state.bestGameScores[g.id] || 0}
+                </span>
+              </div>
+              <div className="mt-4">
+                <h2 className={`font-display text-2xl font-extrabold ${g.darkText ? 'text-amber-950' : 'text-white drop-shadow'}`}>
+                  {isVi ? g.titleVi : g.titleEn}
+                </h2>
+                <p className={`text-xs sm:text-sm font-bold mt-1 ${g.darkText ? 'text-amber-950/85' : 'text-white/90'}`}>{g.descVi}</p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="max-w-3xl mx-auto px-4 pt-4 pb-44">
+      <button
+        type="button"
+        onClick={() => {
+          sfx.click(state.profile.soundEnabled);
+          setActiveGame(null);
+        }}
+        className="glass-pill px-4 py-2 rounded-full text-sm font-extrabold flex items-center gap-1.5 mb-4 cursor-pointer"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        {isVi ? 'Chọn trò khác' : 'All Games'}
+      </button>
+
+      {activeGame === 'whack' && (
+        <WhackGame
+          words={allWords}
+          soundEnabled={state.profile.soundEnabled}
+          audioRate={state.profile.audioRate}
+          onFinish={(score, coins) => onFinishGame('whack', score, coins)}
+        />
+      )}
+      {activeGame === 'spelling' && (
+        <SpellingGame
+          words={allWords}
+          soundEnabled={state.profile.soundEnabled}
+          audioRate={state.profile.audioRate}
+          onFinish={(score, coins) => onFinishGame('spelling', score, coins)}
+        />
+      )}
+      {activeGame === 'rain' && (
+        <WordRainGame
+          words={allWords}
+          soundEnabled={state.profile.soundEnabled}
+          audioRate={state.profile.audioRate}
+          onFinish={(score, coins) => onFinishGame('rain', score, coins)}
+        />
+      )}
+      {activeGame === 'memory' && (
+        <MemoryGame
+          words={allWords}
+          soundEnabled={state.profile.soundEnabled}
+          audioRate={state.profile.audioRate}
+          onFinish={(score, coins) => onFinishGame('memory', score, coins)}
+        />
+      )}
+      {activeGame === 'wordhunt' && (
+        <WordHuntGame
+          words={allWords}
+          soundEnabled={state.profile.soundEnabled}
+          audioRate={state.profile.audioRate}
+          onFinish={(score, coins) => onFinishGame('wordhunt', score, coins)}
+        />
+      )}
+      {activeGame === 'crossword' && (
+        <CrosswordGame
+          soundEnabled={state.profile.soundEnabled}
+          audioRate={state.profile.audioRate}
+          onFinish={(score, coins) => onFinishGame('crossword', score, coins)}
+        />
+      )}
+      {activeGame === 'puzzleflip' && (
+        <PuzzleFlipGame
+          words={allWords}
+          soundEnabled={state.profile.soundEnabled}
+          audioRate={state.profile.audioRate}
+          onFinish={(score, coins) => onFinishGame('puzzleflip', score, coins)}
+        />
+      )}
+    </main>
+  );
+};
+
+/* ---------------- 1. WHACK-A-WORD ---------------- */
+const WhackGame: React.FC<{
+  words: VocabItem[];
+  soundEnabled: boolean;
+  audioRate: number;
+  onFinish: (score: number, coins: number) => void;
+}> = ({ words, soundEnabled, audioRate, onFinish }) => {
+  const [timeLeft, setTimeLeft] = useState(45);
+  const [score, setScore] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [target, setTarget] = useState<VocabItem>(() => words[0]);
+  const [choices, setChoices] = useState<VocabItem[]>([]);
+  const [done, setDone] = useState(false);
+  const [flash, setFlash] = useState<string>('');
+  const reportedRef = useRef(false);
+
+  const nextRound = () => {
+    const picked = shuffle(words).slice(0, 6);
+    const chosenTarget = picked[Math.floor(Math.random() * picked.length)];
+    setTarget(chosenTarget);
+    setChoices(picked);
+  };
+
+  useEffect(() => {
+    nextRound();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (done) return;
+    const id = window.setInterval(() => {
+      setTimeLeft((t) => {
+        if (t <= 1) {
+          setDone(true);
+          return 0;
+        }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [done]);
+
+  useEffect(() => {
+    if (done && !reportedRef.current) {
+      reportedRef.current = true;
+      const coins = Math.max(10, Math.round(score / 4));
+      sfx.fanfare(soundEnabled);
+      onFinish(score, coins);
+    }
+  }, [done, score, soundEnabled, onFinish]);
+
+  const handleTap = (item: VocabItem) => {
+    if (done) return;
+    if (item.id === target.id) {
+      sfx.correct(soundEnabled);
+      speakWord(item.word, audioRate);
+      setScore((s) => s + 10 + combo * 2);
+      setCombo((c) => c + 1);
+      setFlash('ok');
+      setTimeout(() => {
+        setFlash('');
+        nextRound();
+      }, 180);
+    } else {
+      sfx.wrong(soundEnabled);
+      setCombo(0);
+      setFlash('bad');
+      setTimeout(() => setFlash(''), 200);
+    }
+  };
+
+  if (done) {
+    return (
+      <GameOverCard
+        title="Hết giờ! Đập Từ Thần Tốc"
+        score={score}
+        coins={Math.max(10, Math.round(score / 4))}
+        onReplay={() => {
+          reportedRef.current = false;
+          setScore(0);
+          setCombo(0);
+          setTimeLeft(45);
+          setDone(false);
+          nextRound();
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="glass-panel rounded-[28px] p-5 sm:p-6 space-y-5">
+      <div className="flex items-center justify-between text-sm font-black">
+        <span className="px-3 py-1 rounded-full bg-amber-400/20 text-amber-200">⭐ {score}</span>
+        {combo >= 2 && <span className="text-pink-300 animate-bounce">🔥 Combo x{combo}</span>}
+        <span className={`px-3 py-1 rounded-full ${timeLeft < 10 ? 'bg-rose-500 text-white' : 'bg-white/10 text-sky-200'}`}>
+          ⏱ {timeLeft}s
+        </span>
+      </div>
+
+      <div className={`rounded-2xl p-5 text-center border-2 transition-colors ${flash === 'ok' ? 'bg-emerald-500/30 border-emerald-400' : flash === 'bad' ? 'bg-rose-500/30 border-rose-400' : 'bg-white/10 border-white/20'}`}>
+        <p className="text-xs font-bold text-purple-200 mb-1">Chạm vào từ tiếng Anh có nghĩa là:</p>
+        <p className="font-display text-3xl sm:text-4xl font-extrabold text-amber-300">
+          {target.emoji} {target.meaningVi}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {choices.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => handleTap(c)}
+            className="btn-3d btn-3d-violet py-5 px-3 rounded-2xl font-display text-lg sm:text-xl font-extrabold cursor-pointer"
+          >
+            {c.word}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- 2. SPELLING BEE ---------------- */
+const SpellingGame: React.FC<{
+  words: VocabItem[];
+  soundEnabled: boolean;
+  audioRate: number;
+  onFinish: (score: number, coins: number) => void;
+}> = ({ words, soundEnabled, audioRate, onFinish }) => {
+  const [deck] = useState<VocabItem[]>(() => shuffle(words).slice(0, 8));
+  const [idx, setIdx] = useState(0);
+  const [input, setInput] = useState('');
+  const [score, setScore] = useState(0);
+  const [feedback, setFeedback] = useState<'ok' | 'bad' | null>(null);
+  const [hintLevel, setHintLevel] = useState(0);
+  const [done, setDone] = useState(false);
+
+  const current = deck[idx];
+
+  useEffect(() => {
+    if (current && !done) {
+      speakWord(current.word, Math.max(0.75, audioRate - 0.1));
+    }
+  }, [idx, current, done, audioRate]);
+
+  const handleCheck = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim() || feedback) return;
+    const ok = input.trim().toLowerCase() === current.word.toLowerCase();
+    if (ok) {
+      sfx.correct(soundEnabled);
+      setScore((s) => s + (hintLevel === 0 ? 15 : 10));
+      setFeedback('ok');
+    } else {
+      sfx.wrong(soundEnabled);
+      setFeedback('bad');
+    }
+
+    setTimeout(() => {
+      setFeedback(null);
+      setInput('');
+      setHintLevel(0);
+      if (idx + 1 >= deck.length) {
+        const finalScore = score + (ok ? (hintLevel === 0 ? 15 : 10) : 0);
+        setDone(true);
+        sfx.fanfare(soundEnabled);
+        onFinish(finalScore, Math.max(15, Math.round(finalScore / 3)));
+      } else {
+        setIdx((i) => i + 1);
+      }
+    }, 950);
+  };
+
+  if (done) {
+    return (
+      <GameOverCard
+        title="Hoàn thành Ong Chính Tả!"
+        score={score}
+        coins={Math.max(15, Math.round(score / 3))}
+        onReplay={() => {
+          setIdx(0);
+          setScore(0);
+          setInput('');
+          setDone(false);
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="glass-panel rounded-[28px] p-6 space-y-5 text-center">
+      <div className="flex justify-between text-sm font-black">
+        <span className="text-sky-300">Từ {idx + 1}/{deck.length}</span>
+        <span className="text-amber-300">⭐ {score}</span>
+      </div>
+
+      <div className="space-y-2">
+        <span className="text-5xl block">{current.emoji}</span>
+        <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+          {current.meaningVi}
+        </h2>
+        <p className="text-xs text-purple-200 font-semibold italic">
+          {current.example.replace(new RegExp(current.word, 'gi'), '_____')}
+        </p>
+      </div>
+
+      <div className="flex items-center justify-center gap-2">
+        <button
+          type="button"
+          onClick={() => speakWord(current.word, Math.max(0.75, audioRate - 0.1))}
+          className="btn-3d btn-3d-cyan px-4 py-2 rounded-full text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+        >
+          <Volume2 className="w-4 h-4" />
+          Nghe phát âm
+        </button>
+        <button
+          type="button"
+          onClick={() => setHintLevel((h) => Math.min(2, h + 1))}
+          className="px-3.5 py-2 rounded-full bg-white/12 hover:bg-white/20 text-xs font-bold cursor-pointer"
+        >
+          💡 Gợi ý chữ cái
+        </button>
+      </div>
+
+      {hintLevel > 0 && (
+        <p className="font-mono text-lg font-black tracking-widest text-amber-300">
+          {current.word
+            .split('')
+            .map((ch, i) => (i < hintLevel || i === current.word.length - 1 ? ch : '_'))
+            .join(' ')}
+        </p>
+      )}
+
+      <form onSubmit={handleCheck} className="space-y-3 max-w-sm mx-auto">
+        <input
+          autoFocus
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Gõ từ tiếng Anh..."
+          className={`w-full px-4 py-3 rounded-2xl border-2 text-center font-display text-2xl font-extrabold bg-white text-indigo-950 ${
+            feedback === 'ok'
+              ? 'border-emerald-400 bg-emerald-50'
+              : feedback === 'bad'
+              ? 'border-rose-400 bg-rose-50'
+              : 'border-indigo-300'
+          }`}
+        />
+        {feedback === 'bad' && (
+          <p className="text-sm font-extrabold text-rose-300">
+            Đáp án đúng: <span className="text-amber-300">{current.word}</span>
+          </p>
+        )}
+        {feedback === 'ok' && <p className="text-sm font-extrabold text-emerald-300">Chính xác! 🎉</p>}
+        <button type="submit" className="w-full btn-3d btn-3d-gold py-3 rounded-2xl font-display font-extrabold text-base cursor-pointer">
+          Kiểm tra
+        </button>
+      </form>
+    </div>
+  );
+};
+
+/* ---------------- 3. WORD RAIN ---------------- */
+const WordRainGame: React.FC<{
+  words: VocabItem[];
+  soundEnabled: boolean;
+  audioRate: number;
+  onFinish: (score: number, coins: number) => void;
+}> = ({ words, soundEnabled, audioRate, onFinish }) => {
+  const [roundKey, setRoundKey] = useState(0);
+  const [score, setScore] = useState(0);
+  const [lives, setLives] = useState(3);
+  const [done, setDone] = useState(false);
+  const reportedRef = useRef(false);
+
+  const round = useMemo(() => {
+    const picked = shuffle(words).slice(0, 4);
+    const target = picked[Math.floor(Math.random() * picked.length)];
+    return { picked, target };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roundKey, words]);
+
+  useEffect(() => {
+    if (done) return;
+    const timeout = window.setTimeout(() => {
+      sfx.wrong(soundEnabled);
+      setLives((l) => {
+        if (l <= 1) {
+          setDone(true);
+          return 0;
+        }
+        setRoundKey((k) => k + 1);
+        return l - 1;
+      });
+    }, Math.max(3800, 6200 - score * 18));
+    return () => clearTimeout(timeout);
+  }, [roundKey, done, score, soundEnabled]);
+
+  useEffect(() => {
+    if (done && !reportedRef.current) {
+      reportedRef.current = true;
+      sfx.fanfare(soundEnabled);
+      onFinish(score, Math.max(10, Math.round(score / 3)));
+    }
+  }, [done, score, soundEnabled, onFinish]);
+
+  if (done) {
+    return (
+      <GameOverCard
+        title="Kết thúc Mưa Từ Vựng!"
+        score={score}
+        coins={Math.max(10, Math.round(score / 3))}
+        onReplay={() => {
+          reportedRef.current = false;
+          setScore(0);
+          setLives(3);
+          setDone(false);
+          setRoundKey((k) => k + 1);
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="glass-panel rounded-[28px] p-5 space-y-4">
+      <div className="flex items-center justify-between text-sm font-black">
+        <span className="flex items-center gap-1 text-rose-400">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Heart key={i} className={`w-5 h-5 ${i < lives ? 'fill-rose-500 text-rose-500' : 'text-white/20'}`} />
+          ))}
+        </span>
+        <span className="text-amber-300">⭐ {score}</span>
+      </div>
+
+      <div className="rounded-2xl bg-gradient-to-b from-[#0C1445] to-[#1E1B4B] border-2 border-sky-400/40 relative h-[320px] overflow-hidden p-4">
+        <div className="text-center relative z-10 bg-black/35 backdrop-blur rounded-full py-1.5 px-4 inline-block left-1/2 -translate-x-1/2 relative border border-white/15">
+          <span className="text-xs font-bold text-sky-200 mr-1.5">Bắn trúng:</span>
+          <span className="font-display text-lg font-extrabold text-amber-300">
+            {round.target.emoji} {round.target.meaningVi}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-4 gap-2 absolute inset-x-3 top-14" key={roundKey}>
+          {round.picked.map((w, i) => (
+            <button
+              key={w.id}
+              type="button"
+              onClick={() => {
+                if (w.id === round.target.id) {
+                  sfx.correct(soundEnabled);
+                  speakWord(w.word, audioRate);
+                  setScore((s) => s + 15);
+                  setRoundKey((k) => k + 1);
+                } else {
+                  sfx.wrong(soundEnabled);
+                  setLives((l) => {
+                    if (l <= 1) {
+                      setDone(true);
+                      return 0;
+                    }
+                    return l - 1;
+                  });
+                }
+              }}
+              className="py-2.5 px-1.5 rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 text-white font-display font-extrabold text-xs sm:text-sm shadow-lg border-2 border-sky-200 cursor-pointer hover:scale-105 truncate"
+              style={{
+                animation: `rainFall ${Math.max(3.8, 6.2 - score * 0.018)}s linear forwards`,
+                animationDelay: `${i * 0.12}s`,
+              }}
+            >
+              {w.word}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- 4. MEMORY MATCH ---------------- */
+const MemoryGame: React.FC<{
+  words: VocabItem[];
+  soundEnabled: boolean;
+  audioRate: number;
+  onFinish: (score: number, coins: number) => void;
+}> = ({ words, soundEnabled, audioRate, onFinish }) => {
+  const buildDeck = () => {
+    const picked = shuffle(words).slice(0, 6);
+    const cards = picked.flatMap((w) => [
+      { key: `${w.id}-en`, pairId: w.id, text: w.word, isEn: true },
+      { key: `${w.id}-vi`, pairId: w.id, text: `${w.emoji} ${w.meaningVi}`, isEn: false },
+    ]);
+    return shuffle(cards);
+  };
+
+  const [cards, setCards] = useState(buildDeck);
+  const [flipped, setFlipped] = useState<string[]>([]);
+  const [matched, setMatched] = useState<string[]>([]);
+  const [moves, setMoves] = useState(0);
+  const [done, setDone] = useState(false);
+
+  const handleFlip = (key: string) => {
+    if (flipped.length === 2 || flipped.includes(key)) return;
+    const card = cards.find((c) => c.key === key);
+    if (!card || matched.includes(card.pairId)) return;
+
+    sfx.flip(soundEnabled);
+    if (card.isEn) speakWord(card.text, audioRate);
+
+    const nextFlipped = [...flipped, key];
+    setFlipped(nextFlipped);
+
+    if (nextFlipped.length === 2) {
+      setMoves((m) => m + 1);
+      const c1 = cards.find((c) => c.key === nextFlipped[0])!;
+      const c2 = cards.find((c) => c.key === nextFlipped[1])!;
+      if (c1.pairId === c2.pairId) {
+        sfx.correct(soundEnabled);
+        const nextMatched = [...matched, c1.pairId];
+        setMatched(nextMatched);
+        setFlipped([]);
+        if (nextMatched.length === 6) {
+          const finalScore = Math.max(40, 160 - (moves + 1) * 6);
+          setDone(true);
+          sfx.fanfare(soundEnabled);
+          onFinish(finalScore, Math.max(20, Math.round(finalScore / 3)));
+        }
+      } else {
+        setTimeout(() => setFlipped([]), 650);
+      }
+    }
+  };
+
+  if (done) {
+    const score = Math.max(40, 160 - moves * 6);
+    return (
+      <GameOverCard
+        title="Xuất sắc! Hoàn thành Lật Mảnh Ghép"
+        score={score}
+        coins={Math.max(20, Math.round(score / 3))}
+        onReplay={() => {
+          setCards(buildDeck());
+          setFlipped([]);
+          setMatched([]);
+          setMoves(0);
+          setDone(false);
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="glass-panel rounded-[28px] p-5 space-y-4">
+      <div className="flex items-center justify-between text-sm font-black">
+        <span className="text-emerald-300">Đã ghép: {matched.length}/6 cặp</span>
+        <span className="text-amber-300">Lượt lật: {moves}</span>
+      </div>
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+        {cards.map((c) => {
+          const isOpen = flipped.includes(c.key) || matched.includes(c.pairId);
+          const isMatched = matched.includes(c.pairId);
+          return (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => handleFlip(c.key)}
+              className={`h-24 rounded-2xl border-2 p-2 font-extrabold text-xs sm:text-sm flex items-center justify-center text-center transition-all cursor-pointer ${
+                isMatched
+                  ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100'
+                  : isOpen
+                  ? 'bg-white text-indigo-950 border-sky-400 shadow-lg'
+                  : 'bg-gradient-to-br from-violet-600 to-indigo-800 border-white/25 text-white/80 hover:scale-105'
+              }`}
+            >
+              {isOpen ? c.text : '⭐'}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+const GameOverCard: React.FC<{ title: string; score: number; coins: number; onReplay: () => void }> = ({
+  title,
+  score,
+  coins,
+  onReplay,
+}) => (
+  <div className="glass-panel rounded-[28px] p-8 text-center space-y-4">
+    <span className="text-6xl block">🏆</span>
+    <h2 className="font-display text-3xl font-extrabold text-white">{title}</h2>
+    <div className="flex justify-center gap-3 text-sm font-black">
+      <span className="px-4 py-1.5 rounded-full bg-amber-400/20 text-amber-200">Điểm: {score}</span>
+      <span className="px-4 py-1.5 rounded-full bg-emerald-400/20 text-emerald-200">+{coins} Xu</span>
+    </div>
+    <button
+      type="button"
+      onClick={onReplay}
+      className="btn-3d btn-3d-gold px-6 py-3 rounded-full font-display font-extrabold inline-flex items-center gap-2 cursor-pointer"
+    >
+      <RotateCcw className="w-4 h-4" />
+      Chơi lại
+    </button>
+  </div>
+);
