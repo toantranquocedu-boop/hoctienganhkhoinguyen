@@ -285,7 +285,7 @@ export const RW_EXAMS: Exam[] = [
           ],
           correctAnswer: 'B',
           explanationVi: 'Toàn bộ câu chuyện nói về đêm tuyệt vời Lucy ngắm Mặt Trăng cùng bố.',
-          explanationEn: 'Option B accurately summarizes the whole story.',
+          explanationEn: 'Option B accurately summarises the whole story.',
         },
       },
       {

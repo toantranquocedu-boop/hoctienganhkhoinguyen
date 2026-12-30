@@ -1,5 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Heart, RotateCcw, Sparkles, Trophy, Volume2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  CloudRain,
+  Grid2x2,
+  Hammer,
+  Heart,
+  Keyboard,
+  LayoutGrid,
+  Puzzle,
+  RotateCcw,
+  Search,
+  Trophy,
+  Volume2,
+} from 'lucide-react';
 import type { AppState, GameId, VocabItem } from '../types';
 import { FLYERS_VOCAB } from '../data/vocabulary';
 import { sfx, speakWord } from '../utils/audio';
@@ -30,28 +43,93 @@ export const GamesPage: React.FC<GamesPageProps> = ({
   const allWords = useMemo(() => [...state.customVocab, ...FLYERS_VOCAB], [state.customVocab]);
 
   if (!activeGame) {
-    const games: { id: GameId; titleVi: string; titleEn: string; descVi: string; emoji: string; color: string; darkText?: boolean }[] = [
-      { id: 'whack', titleVi: 'Đập Từ Thần Tốc', titleEn: 'Whack-a-Word', descVi: 'Xem nghĩa tiếng Việt rồi chạm đúng từ tiếng Anh trong 45 giây!', emoji: '🔨', color: 'from-amber-500 to-orange-600' },
-      { id: 'spelling', titleVi: 'Ong Chính Tả', titleEn: 'Spelling Bee', descVi: 'Nghe phát âm tiếng Anh và gõ lại chính xác từng chữ cái!', emoji: '🐝', color: 'from-yellow-300 to-amber-400', darkText: true },
-      { id: 'rain', titleVi: 'Mưa Từ Vựng', titleEn: 'Word Rain', descVi: 'Bắn đúng từ đang rơi từ vũ trụ trước khi chạm đất (3 tim)!', emoji: '☄️', color: 'from-sky-500 to-indigo-600' },
-      { id: 'memory', titleVi: 'Lật Mảnh Ghép', titleEn: 'Memory Match', descVi: 'Ghép cặp thẻ tiếng Anh – nghĩa tiếng Việt với ít lượt lật nhất.', emoji: '🧩', color: 'from-emerald-500 to-teal-600' },
-      { id: 'wordhunt', titleVi: 'Truy Tìm Từ (8×8)', titleEn: 'Word Hunt', descVi: 'Tìm 5 từ vựng Flyers giấu trong bảng chữ cái ngang/dọc!', emoji: '🔎', color: 'from-violet-500 to-purple-700' },
-      { id: 'crossword', titleVi: 'Ô Chữ Bí Ẩn', titleEn: 'Crossword', descVi: 'Giải ô chữ chuẩn từ vựng A2 Flyers kèm nghe gợi ý!', emoji: '✏️', color: 'from-pink-500 to-rose-600' },
-      { id: 'puzzleflip', titleVi: 'Lật Hình Đoán Chữ', titleEn: 'Puzzle Flip', descVi: 'Mở ít ô nhất để đoán nhanh biểu tượng và từ tiếng Anh bí ẩn!', emoji: '🎁', color: 'from-cyan-500 to-blue-700' },
+    const games: {
+      id: GameId;
+      titleVi: string;
+      titleEn: string;
+      descVi: string;
+      icon: React.ReactNode;
+      accent: string;
+      iconBg: string;
+    }[] = [
+      {
+        id: 'whack',
+        titleVi: 'Đập Từ Thần Tốc',
+        titleEn: 'Whack-a-Word',
+        descVi: 'Xem nghĩa tiếng Việt rồi chạm đúng từ tiếng Anh trong 45 giây!',
+        icon: <Hammer className="w-6 h-6" />,
+        accent: 'text-amber-300',
+        iconBg: 'bg-amber-500/15 border-amber-400/30 text-amber-300',
+      },
+      {
+        id: 'spelling',
+        titleVi: 'Ong Chính Tả',
+        titleEn: 'Spelling Bee',
+        descVi: 'Nghe phát âm tiếng Anh và gõ lại chính xác từng chữ cái!',
+        icon: <Keyboard className="w-6 h-6" />,
+        accent: 'text-yellow-300',
+        iconBg: 'bg-yellow-500/15 border-yellow-400/30 text-yellow-300',
+      },
+      {
+        id: 'rain',
+        titleVi: 'Mưa Từ Vựng',
+        titleEn: 'Word Rain',
+        descVi: 'Bắn đúng từ đang rơi từ vũ trụ trước khi chạm đất (3 tim)!',
+        icon: <CloudRain className="w-6 h-6" />,
+        accent: 'text-sky-300',
+        iconBg: 'bg-sky-500/15 border-sky-400/30 text-sky-300',
+      },
+      {
+        id: 'memory',
+        titleVi: 'Lật Mảnh Ghép',
+        titleEn: 'Memory Match',
+        descVi: 'Ghép cặp thẻ tiếng Anh – nghĩa tiếng Việt với ít lượt lật nhất.',
+        icon: <LayoutGrid className="w-6 h-6" />,
+        accent: 'text-emerald-300',
+        iconBg: 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300',
+      },
+      {
+        id: 'wordhunt',
+        titleVi: 'Truy Tìm Từ (8×8)',
+        titleEn: 'Word Hunt',
+        descVi: 'Tìm 5 từ vựng Flyers giấu trong bảng chữ cái ngang/dọc!',
+        icon: <Search className="w-6 h-6" />,
+        accent: 'text-violet-300',
+        iconBg: 'bg-violet-500/15 border-violet-400/30 text-violet-300',
+      },
+      {
+        id: 'crossword',
+        titleVi: 'Ô Chữ Bí Ẩn',
+        titleEn: 'Crossword',
+        descVi: 'Giải ô chữ chuẩn từ vựng A2 Flyers kèm nghe gợi ý!',
+        icon: <Grid2x2 className="w-6 h-6" />,
+        accent: 'text-rose-300',
+        iconBg: 'bg-rose-500/15 border-rose-400/30 text-rose-300',
+      },
+      {
+        id: 'puzzleflip',
+        titleVi: 'Lật Hình Đoán Chữ',
+        titleEn: 'Puzzle Flip',
+        descVi: 'Mở ít ô nhất để đoán nhanh từ tiếng Anh bí ẩn!',
+        icon: <Puzzle className="w-6 h-6" />,
+        accent: 'text-cyan-300',
+        iconBg: 'bg-cyan-500/15 border-cyan-400/30 text-cyan-300',
+      },
     ];
 
     return (
-      <main className="max-w-6xl mx-auto px-4 pt-4 pb-44 space-y-6">
-        <div className="text-center space-y-1">
-          <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">
-            <Sparkles className="w-3.5 h-3.5" />
-            {isVi ? 'TRẠM TRÒ CHƠI TỪ VỰNG A2 FLYERS' : 'FLYERS VOCAB ARCADE'}
-          </span>
-          <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-white">
-            {isVi ? 'Học Từ Vựng Siêu Vui' : 'Play & Master Vocabulary'}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-28 space-y-6">
+        <div className="border-b border-white/10 pb-5 space-y-1.5">
+          <p className="text-xs font-bold text-amber-300 tracking-wide">
+            {isVi ? 'Trạm trò chơi từ vựng A2 Flyers' : 'Flyers Vocabulary Arcade'}
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white">
+            {isVi ? 'Học Từ Vựng Qua Mini-Game' : 'Play & Master Vocabulary'}
           </h1>
-          <p className="text-sm text-purple-100/85">
-            {isVi ? 'Trọn bộ 7 mini-game dùng kho 150+ từ Flyers thật và cộng Xu mỗi ván!' : 'All 7 mini-games use 150+ real Cambridge A2 Flyers words and award Coins!'}
+          <p className="text-sm text-slate-300 max-w-2xl">
+            {isVi
+              ? '7 trò chơi luyện phản xạ từ vựng sử dụng kho 150+ từ chuẩn Cambridge A2 Flyers và cộng Xu sau mỗi ván.'
+              : '7 vocabulary games built on 150+ real Cambridge A2 Flyers words with Coin rewards.'}
           </p>
         </div>
 
@@ -64,22 +142,27 @@ export const GamesPage: React.FC<GamesPageProps> = ({
                 sfx.click(state.profile.soundEnabled);
                 setActiveGame(g.id);
               }}
-              className={`text-left rounded-[28px] p-5 bg-gradient-to-br ${g.color} shadow-2xl border-2 border-white/25 hover:-translate-y-1 transition-transform cursor-pointer flex flex-col justify-between min-h-[168px] ${
-                idx === 0 ? 'lg:col-span-2' : idx === 6 ? 'sm:col-span-2 lg:col-span-1' : ''
+              className={`group text-left glass-panel rounded-2xl p-5 hover:border-amber-400/50 hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between min-h-[164px] w-full ${
+                idx === 0 || idx === games.length - 1 ? 'lg:col-span-2' : ''
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-5xl drop-shadow">{g.emoji}</span>
-                <span className={`px-3 py-1 rounded-full text-xs font-black flex items-center gap-1 ${g.darkText ? 'bg-amber-950/20 text-amber-950' : 'bg-black/25 text-white'}`}>
-                  <Trophy className={`w-3.5 h-3.5 ${g.darkText ? 'text-amber-950' : 'text-amber-200'}`} />
-                  Kỷ lục: {state.bestGameScores[g.id] || 0}
+              <div className="w-full flex items-start justify-between gap-3">
+                <div
+                  className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-transform group-hover:scale-105 shrink-0 ${g.iconBg}`}
+                >
+                  {g.icon}
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 tabular-nums shrink-0">
+                  <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                  <span>{isVi ? 'Kỷ lục:' : 'Best:'} {state.bestGameScores[g.id] || 0}</span>
                 </span>
               </div>
-              <div className="mt-4">
-                <h2 className={`font-display text-2xl font-extrabold ${g.darkText ? 'text-amber-950' : 'text-white drop-shadow'}`}>
+
+              <div className="w-full mt-5 space-y-1">
+                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white group-hover:text-amber-300 transition-colors">
                   {isVi ? g.titleVi : g.titleEn}
                 </h2>
-                <p className={`text-xs sm:text-sm font-bold mt-1 ${g.darkText ? 'text-amber-950/85' : 'text-white/90'}`}>{g.descVi}</p>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{g.descVi}</p>
               </div>
             </button>
           ))}

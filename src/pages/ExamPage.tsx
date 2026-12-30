@@ -21,9 +21,9 @@ import { EXAM_THEMES } from '../data/themes';
 import { formatTime, isQuestionCorrect } from '../utils/scoring';
 import { sfx, speakWord, stopSpeech } from '../utils/audio';
 import {
-  evaluateSpeakingWithGemini,
-  evaluateWritingWithGemini,
   getSpeechRecognitionCtor,
+  localEvaluateSpeaking,
+  localEvaluateWriting,
 } from '../utils/aiCoach';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { Mascot } from '../components/Mascot';
@@ -216,35 +216,24 @@ export const ExamPage: React.FC<ExamPageProps> = ({
     }
   };
 
-  const handleGradeWritingAi = async (q: Question, text: string) => {
+  const handleGradeWritingAi = (q: Question, text: string) => {
     if (q.kind !== 'writing-story') return;
     setAiLoadingQid(q.id);
-    const fb = await evaluateWritingWithGemini({
-      apiKey: state.profile.geminiApiKey || '',
-      model: state.profile.geminiModel,
-      story: text,
-      prompt: q.prompt,
-      minWords: q.minWords,
-      keywords: q.suggestedKeywords,
-      sampleAnswer: q.sampleAnswer,
-    });
+    const fb = localEvaluateWriting(text, q.minWords, q.suggestedKeywords, q.sampleAnswer);
     setAiFeedbacks((prev) => ({ ...prev, [q.id]: fb }));
     setAiLoadingQid(null);
     sfx.coin(state.profile.soundEnabled);
   };
 
-  const handleGradeSpeakingAi = async (q: Question) => {
+  const handleGradeSpeakingAi = (q: Question) => {
     if (q.kind !== 'speaking-task') return;
     setAiLoadingQid(q.id);
-    const fb = await evaluateSpeakingWithGemini({
-      apiKey: state.profile.geminiApiKey || '',
-      model: state.profile.geminiModel,
-      prompt: q.prompt,
-      sampleAnswer: q.sampleAnswer,
-      keyPhrases: q.keyPhrases,
-      transcript: transcripts[q.id] || '',
-      audioBlob: recordedBlobs[q.id] || null,
-    });
+    const fb = localEvaluateSpeaking(
+      transcripts[q.id] || '',
+      q.keyPhrases,
+      q.sampleAnswer,
+      Boolean(recordedBlobs[q.id])
+    );
     setAiFeedbacks((prev) => ({ ...prev, [q.id]: fb }));
     setAiLoadingQid(null);
     sfx.coin(state.profile.soundEnabled);
@@ -942,10 +931,8 @@ export const ExamPage: React.FC<ExamPageProps> = ({
                       <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                     )}
                     {aiLoadingQid === q.id
-                      ? isVi ? 'AI đang chấm...' : 'Grading...'
-                      : state.profile.geminiApiKey
-                      ? isVi ? 'AI Gemini chấm bài' : 'Grade with Gemini'
-                      : isVi ? 'Chấm nhanh bài viết' : 'Quick Check'}
+                      ? isVi ? 'Đang chấm...' : 'Grading...'
+                      : isVi ? 'Chấm bài nhanh (Chuẩn Flyers)' : 'Quick Flyers Check'}
                   </button>
                 </div>
                 {aiFeedbacks[q.id] && <AiFeedbackCard feedback={aiFeedbacks[q.id]} isVi={isVi} />}
@@ -1038,10 +1025,8 @@ export const ExamPage: React.FC<ExamPageProps> = ({
                       <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                     )}
                     {aiLoadingQid === q.id
-                      ? isVi ? 'Đang nghe...' : 'Analyzing...'
-                      : state.profile.geminiApiKey
-                      ? isVi ? 'AI chấm phát âm' : 'AI Speech Check'
-                      : isVi ? 'Nhận xét nhanh' : 'Quick Review'}
+                      ? isVi ? 'Đang chấm...' : 'Checking...'
+                      : isVi ? 'Nhận xét nhanh (Offline)' : 'Quick Offline Review'}
                   </button>
                 </div>
 

@@ -13,11 +13,7 @@ export const AiFeedbackCard: React.FC<AiFeedbackCardProps> = ({ feedback, isVi }
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-700 text-white text-[11px] font-black">
           <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-          {feedback.source === 'gemini'
-            ? 'AI Gemini Chấm Bài'
-            : isVi
-            ? 'Nhận xét nhanh (Offline)'
-            : 'Quick Local Coach'}
+          {isVi ? 'Chấm nhanh chuẩn Flyers (Offline)' : 'Offline Flyers Rubric Check'}
         </span>
 
         <div className="flex items-center gap-0.5">
@@ -49,7 +45,7 @@ export const AiFeedbackCard: React.FC<AiFeedbackCardProps> = ({ feedback, isVi }
             <div key={s.label} className="rounded-xl bg-white border border-indigo-100 p-2">
               <div className="flex justify-between text-[11px] font-extrabold text-slate-700 mb-1">
                 <span className="truncate">{s.label}</span>
-                <span className="text-indigo-700">
+                <span className="text-indigo-700 tabular-nums">
                   {s.value}/{s.max}
                 </span>
               </div>
@@ -70,7 +66,7 @@ export const AiFeedbackCard: React.FC<AiFeedbackCardProps> = ({ feedback, isVi }
       {/* Corrections */}
       {feedback.corrections.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[11px] font-black text-rose-700 uppercase">Gợi ý sửa lỗi nhỏ:</p>
+          <p className="text-[11px] font-black text-rose-700 uppercase">Gợi ý cải thiện để đạt 5 Khiên:</p>
           {feedback.corrections.map((c, idx) => (
             <div
               key={idx}
@@ -88,13 +84,13 @@ export const AiFeedbackCard: React.FC<AiFeedbackCardProps> = ({ feedback, isVi }
 
       {/* Upgraded Model Answer */}
       <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-xs">
-        <p className="font-black text-emerald-900 mb-0.5">✨ Phiên bản mẫu đạt 5 Khiên:</p>
+        <p className="font-black text-emerald-900 mb-0.5">Bài mẫu tham khảo đạt 5 Khiên (Anh-Anh):</p>
         <p className="font-semibold text-emerald-950 italic leading-relaxed">
           “{feedback.improvedAnswer}”
         </p>
       </div>
 
-      <p className="text-xs font-extrabold text-indigo-800">🌟 {feedback.encouragementVi}</p>
+      <p className="text-xs font-extrabold text-indigo-800">{feedback.encouragementVi}</p>
     </div>
   );
 };

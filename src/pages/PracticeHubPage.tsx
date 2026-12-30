@@ -1,29 +1,37 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Headphones, Mic, Play, Search, Sparkles } from 'lucide-react';
+import { BookOpen, CheckCircle2, Headphones, Mic, Play, RotateCcw, Search, Sparkles } from 'lucide-react';
 import type { AppState, Exam, ExamMode } from '../types';
 import { ALL_EXAMS } from '../data/exams-mock';
+import { extractUnresolvedMistakes } from '../utils/mistakes';
 import { sfx } from '../utils/audio';
 
 interface PracticeHubPageProps {
   state: AppState;
   onStartPart: (exam: Exam, mode: ExamMode, partIds: string[]) => void;
   onPickExam: (exam: Exam) => void;
+  onStartMistakeReview: () => void;
 }
 
 export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
   state,
   onStartPart,
   onPickExam,
+  onStartMistakeReview,
 }) => {
   const isVi = state.profile.language === 'vi';
   const [skillFilter, setSkillFilter] = useState<'all' | 'listening' | 'reading-writing' | 'speaking'>('all');
   const [query, setQuery] = useState('');
 
+  const unresolvedMistakes = useMemo(
+    () => extractUnresolvedMistakes(state.attempts, ALL_EXAMS),
+    [state.attempts]
+  );
+
   const allPartCards = useMemo(() => {
     const cards: { exam: Exam; partId: string; tag: string; label: string; title: string; skill: 'listening' | 'reading-writing' | 'speaking'; count: number }[] = [];
     const seen = new Set<string>();
     for (const exam of ALL_EXAMS) {
-      if (exam.id === 'flyers-mock-1') continue; // avoid duplicating reused parts
+      if (exam.worldId === 'mock') continue; // avoid duplicating reused mock parts
       for (const p of exam.parts) {
         if (seen.has(p.id)) continue;
         seen.add(p.id);
@@ -62,16 +70,16 @@ export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
 
   return (
     <main className="max-w-6xl mx-auto px-4 pt-4 pb-44 space-y-6">
-      <div className="glass-panel rounded-[28px] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="glass-panel rounded-[26px] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-emerald-400 text-emerald-950 text-xs font-black mb-1.5">
+          <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-emerald-300 mb-1.5">
             <Sparkles className="w-3.5 h-3.5" />
-            {isVi ? 'THƯ VIỆN LUYỆN TẬP NHANH' : 'MINI-PRACTICE LIBRARY'}
+            {isVi ? 'Thư viện luyện tập nhanh' : 'Mini-Practice Library'}
           </span>
           <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white">
             {isVi ? 'Chọn đúng từng Part muốn ôn' : 'Practice Any Single Flyers Part'}
           </h1>
-          <p className="text-sm text-purple-100/85 mt-1">
+          <p className="text-sm text-slate-300 mt-1">
             {isVi
               ? 'Chỉ cần 3–5 phút mỗi phần để củng cố đúng chỗ bé hay sai nhất.'
               : 'Short 3–5 minute focused sessions tailored to Cambridge A2 Flyers.'}
@@ -79,24 +87,89 @@ export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
         </div>
 
         <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-purple-300 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={isVi ? 'Tìm Part 4, Nghe, Từ vựng...' : 'Search parts...'}
-            className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white/10 border border-white/20 text-sm text-white placeholder:text-purple-200/60 font-bold"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/8 border border-white/12 text-sm text-white placeholder:text-slate-400 font-semibold focus:outline-none focus:border-sky-400/70"
           />
         </div>
       </div>
 
-      {/* Filter pills */}
+      {/* Automatic "Sai Đâu Luyện Đó" Mistake Review Card */}
+      <section className="glass-panel rounded-[24px] p-5 border border-amber-400/35 bg-gradient-to-r from-[#1A1C3C]/90 via-[#151D3B]/90 to-[#111A33]/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
+              unresolvedMistakes.length > 0
+                ? 'bg-amber-400/20 border-amber-300/40 text-amber-300'
+                : 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+            }`}
+          >
+            {unresolvedMistakes.length > 0 ? (
+              <RotateCcw className="w-6 h-6" />
+            ) : (
+              <CheckCircle2 className="w-6 h-6" />
+            )}
+          </div>
+          <div>
+            <p className="text-xs font-black uppercase tracking-wider text-amber-300">
+              {isVi ? 'Ôn tập thông minh • Tự động lọc lỗi' : 'Smart Mistake Review'}
+            </p>
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-white mt-0.5">
+              {unresolvedMistakes.length > 0
+                ? isVi
+                  ? `Sai Đâu Luyện Đó: còn ${unresolvedMistakes.length} câu cần chinh phục`
+                  : `Mistake Review: ${unresolvedMistakes.length} questions to master`
+                : isVi
+                ? 'Sai Đâu Luyện Đó: Hiện không có câu sai tồn đọng!'
+                : 'Mistake Review: Zero unresolved mistakes!'}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
+              {unresolvedMistakes.length > 0
+                ? isVi
+                  ? 'Hệ thống tự gom những câu bé từng làm nhầm (giữ nguyên âm thanh & tranh gốc). Làm đúng lại sẽ tự xóa khỏi danh sách!'
+                  : 'Re-try missed questions with full audio and scenes. Answer correctly to clear them!'
+                : isVi
+                ? 'Mỗi khi bé làm đề có câu chưa đúng, câu đó sẽ tự động xuất hiện tại đây để bé ôn lại cho thật chắc.'
+                : 'Any missed question from future tests will appear here automatically for quick revision.'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={unresolvedMistakes.length === 0}
+          onClick={() => {
+            sfx.click(state.profile.soundEnabled);
+            onStartMistakeReview();
+          }}
+          className={`shrink-0 px-5 py-2.5 rounded-xl font-display font-extrabold text-sm flex items-center justify-center gap-2 transition-all ${
+            unresolvedMistakes.length > 0
+              ? 'btn-3d btn-3d-gold cursor-pointer'
+              : 'bg-white/8 text-slate-400 border border-white/10 cursor-not-allowed'
+          }`}
+        >
+          <RotateCcw className="w-4 h-4" />
+          {unresolvedMistakes.length > 0
+            ? isVi
+              ? `Ôn ngay ${Math.min(15, unresolvedMistakes.length)} câu`
+              : `Review ${Math.min(15, unresolvedMistakes.length)} Qs`
+            : isVi
+            ? 'Đã sạch lỗi'
+            : 'All Clear'}
+        </button>
+      </section>
+
+      {/* Filter buttons */}
       <div className="flex flex-wrap gap-2">
         {[
           { id: 'all', label: isVi ? `Tất cả (${allPartCards.length})` : `All (${allPartCards.length})` },
-          { id: 'listening', label: '🎧 Listening' },
-          { id: 'reading-writing', label: '📖 Reading & Writing' },
-          { id: 'speaking', label: '🎤 Speaking' },
+          { id: 'listening', label: 'Listening' },
+          { id: 'reading-writing', label: 'Reading & Writing' },
+          { id: 'speaking', label: 'Speaking' },
         ].map((f) => (
           <button
             key={f.id}
@@ -105,10 +178,10 @@ export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
               sfx.click(state.profile.soundEnabled);
               setSkillFilter(f.id as typeof skillFilter);
             }}
-            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold cursor-pointer transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-all ${
               skillFilter === f.id
-                ? 'bg-white text-[#2B1B68] shadow-md'
-                : 'glass-pill text-purple-100 hover:bg-white/15'
+                ? 'bg-amber-400 text-amber-950 shadow-md'
+                : 'bg-white/6 border border-white/10 text-slate-200 hover:bg-white/12'
             }`}
           >
             {f.label}
@@ -126,17 +199,17 @@ export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
               className="glass-panel rounded-3xl p-4 border border-white/15 flex flex-col justify-between gap-3 hover:border-amber-300/60 transition-all"
             >
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`px-2.5 py-0.5 rounded-full border text-[11px] font-black flex items-center gap-1 ${meta.color}`}>
+                <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                  <span className="inline-flex items-center gap-1.5 text-sky-300">
                     {meta.icon}
                     {card.tag}
                   </span>
-                  <span className="text-[11px] font-bold text-amber-200">{card.count} câu</span>
+                  <span className="text-[11px] font-bold text-slate-300 tabular-nums">{card.count} câu</span>
                 </div>
                 <h2 className="font-display text-lg font-extrabold text-white leading-snug">
                   {card.title}
                 </h2>
-                <p className="text-xs text-purple-200/75 font-semibold">
+                <p className="text-xs text-slate-400 font-semibold">
                   {isVi ? card.exam.titleVi : card.exam.title}
                 </p>
               </div>

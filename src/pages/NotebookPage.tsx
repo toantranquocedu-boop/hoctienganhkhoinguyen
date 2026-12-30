@@ -89,19 +89,20 @@ export const NotebookPage: React.FC<NotebookPageProps> = ({
         </button>
       </div>
 
-      {/* Topic Filter Chips */}
       <div className="flex flex-wrap gap-2">
         {[
-          { id: 'saved', label: `⭐ ${isVi ? 'Cần ôn' : 'Saved'} (${state.savedVocabIds.length})` },
-          { id: 'mastered', label: `✅ ${isVi ? 'Đã thuộc' : 'Mastered'} (${state.masteredVocabIds.length})` },
-          { id: 'all', label: `📚 ${isVi ? 'Tất cả' : 'All'} (${allVocab.length})` },
+          { id: 'saved', label: `${isVi ? 'Cần ôn' : 'Saved'} (${state.savedVocabIds.length})` },
+          { id: 'mastered', label: `${isVi ? 'Đã thuộc' : 'Mastered'} (${state.masteredVocabIds.length})` },
+          { id: 'all', label: `${isVi ? 'Tất cả' : 'All'} (${allVocab.length})` },
         ].map((f) => (
           <button
             key={f.id}
             type="button"
             onClick={() => setFilter(f.id as typeof filter)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold cursor-pointer ${
-              filter === f.id ? 'bg-white text-[#2B1B68] shadow' : 'glass-pill text-purple-100'
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-colors ${
+              filter === f.id
+                ? 'bg-amber-400 text-amber-950 shadow'
+                : 'bg-white/6 border border-white/10 text-slate-200 hover:bg-white/12'
             }`}
           >
             {f.label}
@@ -113,11 +114,13 @@ export const NotebookPage: React.FC<NotebookPageProps> = ({
             key={t.id}
             type="button"
             onClick={() => setFilter(t.id)}
-            className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
-              filter === t.id ? 'bg-amber-400 text-amber-950 shadow' : 'bg-white/10 text-purple-100 hover:bg-white/20'
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+              filter === t.id
+                ? 'bg-sky-400 text-sky-950 shadow'
+                : 'bg-white/6 border border-white/10 text-slate-300 hover:bg-white/12'
             }`}
           >
-            {t.emoji} {isVi ? t.labelVi : t.labelEn}
+            {isVi ? t.labelVi : t.labelEn}
           </button>
         ))}
       </div>
@@ -201,19 +204,19 @@ export const NotebookPage: React.FC<NotebookPageProps> = ({
                   </div>
 
                   {/* Back */}
-                  <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-gradient-to-br from-[#4C2A99] to-[#2B1B68] text-white p-4 shadow-xl border-2 border-sky-300/60 flex flex-col justify-between">
+                  <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-[#131C36] text-white p-4 shadow-xl border border-sky-400/50 flex flex-col justify-between">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-black text-sky-300">{item.word}</span>
-                      <span className="text-xl">{item.emoji}</span>
+                      <span className="text-[11px] font-bold text-slate-400">{item.ipa}</span>
                     </div>
                     <div className="text-center space-y-2">
                       <p className="font-display text-2xl font-extrabold text-amber-300">
                         {item.meaningVi}
                       </p>
-                      <p className="text-xs font-semibold text-purple-100 leading-relaxed">
+                      <p className="text-xs font-semibold text-slate-200 leading-relaxed">
                         “{item.example}”
                       </p>
-                      <p className="text-[11px] text-sky-200">{item.exampleVi}</p>
+                      <p className="text-[11px] text-sky-300/90">{item.exampleVi}</p>
                     </div>
                     <button
                       type="button"
@@ -221,9 +224,9 @@ export const NotebookPage: React.FC<NotebookPageProps> = ({
                         e.stopPropagation();
                         speakWord(item.example, state.profile.audioRate);
                       }}
-                      className="mx-auto px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer"
+                      className="mx-auto px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/18 text-[11px] font-extrabold flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
-                      <Volume2 className="w-3.5 h-3.5" /> Nghe câu ví dụ
+                      <Volume2 className="w-3.5 h-3.5 text-sky-300" /> Nghe câu ví dụ (en-GB)
                     </button>
                   </div>
                 </div>
@@ -235,10 +238,10 @@ export const NotebookPage: React.FC<NotebookPageProps> = ({
 
       {/* Add Custom Word Modal */}
       {showAdd && (
-        <div className="fixed inset-0 z-50 bg-[#0B0620]/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#050814]/80 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleCreate}
-            className="w-full max-w-md rounded-[28px] bg-[#241655] border-2 border-white/20 p-6 space-y-4 text-white shadow-2xl"
+            className="w-full max-w-md rounded-[26px] bg-[#111A33] border border-slate-700/80 p-6 space-y-4 text-white shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="font-display text-xl font-extrabold">Thêm từ mới vào Sổ tay</h2>

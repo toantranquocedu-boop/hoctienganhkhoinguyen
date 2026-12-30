@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { BookmarkPlus, CheckCircle2, Compass, RotateCcw, Shield, XCircle } from 'lucide-react';
 import type { AppRoute, AppState, AttemptRecord } from '../types';
-import { getExamById } from '../data/exams-mock';
+import { ALL_EXAMS } from '../data/exams-mock';
 import { formatTime, isQuestionCorrect, normalizeAnswer } from '../utils/scoring';
+import { MISTAKE_REVIEW_EXAM_ID, resolveAttemptParts } from '../utils/mistakes';
 import { Mascot } from '../components/Mascot';
 import { sfx } from '../utils/audio';
 
@@ -24,8 +25,8 @@ export const ResultPage: React.FC<ResultPageProps> = ({
 }) => {
   const isVi = state.profile.language === 'vi';
   const [onlyWrong, setOnlyWrong] = useState(false);
-  const exam = getExamById(attempt.examId);
-  const parts = exam ? exam.parts.filter((p) => attempt.partIds.includes(p.id)) : [];
+  const parts = resolveAttemptParts(attempt, ALL_EXAMS);
+  const isMistakeDrill = attempt.examId === MISTAKE_REVIEW_EXAM_ID;
 
   useEffect(() => {
     if (attempt.shields >= 3) {
@@ -85,22 +86,14 @@ export const ResultPage: React.FC<ResultPageProps> = ({
         </h1>
         <p className="text-sm sm:text-base font-bold text-amber-200 mt-1">{praiseText}</p>
 
-        {/* Stats Pills */}
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 text-xs sm:text-sm font-extrabold">
-          <span className="px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200">
-            +{attempt.earnedCoins} Xu
-          </span>
+        {/* Clean Summary Metrics */}
+        <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-2 px-5 py-2.5 rounded-2xl bg-white/[0.04] border border-white/10 text-xs sm:text-sm font-extrabold tabular-nums">
+          <span className="text-amber-300">+{attempt.earnedCoins} Xu</span>
           {attempt.earnedDiamonds > 0 && (
-            <span className="px-4 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-200">
-              +{attempt.earnedDiamonds} 💎 Kim cương
-            </span>
+            <span className="text-sky-300">+{attempt.earnedDiamonds} Kim cương</span>
           )}
-          <span className="px-4 py-1.5 rounded-full bg-white/10 text-purple-100">
-            ⏱ {formatTime(attempt.durationSeconds)}
-          </span>
-          <span className="px-4 py-1.5 rounded-full bg-emerald-500/20 text-emerald-200">
-            {attempt.shields}/5 Khiên
-          </span>
+          <span className="text-slate-200">Thời gian {formatTime(attempt.durationSeconds)}</span>
+          <span className="text-emerald-300">{attempt.shields}/5 Khiên</span>
         </div>
 
         {/* Action Buttons */}
@@ -111,15 +104,23 @@ export const ResultPage: React.FC<ResultPageProps> = ({
             className="btn-3d btn-3d-cyan px-5 py-2.5 rounded-full font-display font-extrabold text-sm flex items-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            {isVi ? 'Làm lại bài' : 'Retry'}
+            {isMistakeDrill
+              ? isVi
+                ? 'Ôn tiếp câu sai còn lại'
+                : 'Review Remaining'
+              : isVi
+              ? 'Làm lại bài'
+              : 'Retry'}
           </button>
           <button
             type="button"
-            onClick={() => onNavigate({ name: 'map', worldId: attempt.worldId })}
+            onClick={() =>
+              onNavigate(isMistakeDrill ? { name: 'practice' } : { name: 'map', worldId: attempt.worldId })
+            }
             className="btn-3d btn-3d-gold px-6 py-2.5 rounded-full font-display font-extrabold text-sm flex items-center gap-1.5 cursor-pointer"
           >
             <Compass className="w-4 h-4" />
-            {isVi ? 'Về bản đồ' : 'Back to Map'}
+            {isMistakeDrill ? (isVi ? 'Về luyện tập' : 'Back to Practice') : isVi ? 'Về bản đồ' : 'Back to Map'}
           </button>
           <button
             type="button"

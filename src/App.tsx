@@ -13,6 +13,7 @@ import {
   saveState,
 } from './utils/storage';
 import { buildAttemptRecord } from './utils/scoring';
+import { buildMistakeReviewExam, MISTAKE_REVIEW_EXAM_ID } from './utils/mistakes';
 import { sfx } from './utils/audio';
 
 import { Starfield } from './components/Starfield';
@@ -36,6 +37,7 @@ export function App() {
   const [modeModalExam, setModeModalExam] = useState<Exam | null>(null);
   const [showShop, setShowShop] = useState(false);
   const [showQuests, setShowQuests] = useState(false);
+  const [activeDynamicExam, setActiveDynamicExam] = useState<Exam | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -60,7 +62,21 @@ export function App() {
 
   const handleStartExam = (exam: Exam, mode: ExamMode, partIds: string[]) => {
     setModeModalExam(null);
+    if (exam.id === MISTAKE_REVIEW_EXAM_ID) {
+      setActiveDynamicExam(exam);
+    } else {
+      setActiveDynamicExam(null);
+    }
     navigate({ name: 'exam', examId: exam.id, mode, partIds });
+  };
+
+  const handleStartMistakeReview = () => {
+    const drill = buildMistakeReviewExam(state.attempts, ALL_EXAMS);
+    if (!drill) {
+      showToast('Chưa có câu sai nào cần ôn — con làm rất tốt!');
+      return;
+    }
+    handleStartExam(drill, 'practice', drill.parts.map((p) => p.id));
   };
 
   const handleSubmitExam = (
@@ -70,8 +86,22 @@ export function App() {
     answers: Record<string, string>,
     durationSeconds: number
   ) => {
-    const attempt = buildAttemptRecord(exam, mode, partIds, answers, durationSeconds);
+    // Ensure every tested question ID in a Mistake Review session is recorded in answers
+    const normalizedAnswers = { ...answers };
+    if (exam.id === MISTAKE_REVIEW_EXAM_ID) {
+      for (const p of exam.parts) {
+        if (!partIds.includes(p.id)) continue;
+        for (const q of p.questions) {
+          if (!(q.id in normalizedAnswers)) normalizedAnswers[q.id] = '';
+        }
+        if (p.extraTitleQuestion && !(p.extraTitleQuestion.id in normalizedAnswers)) {
+          normalizedAnswers[p.extraTitleQuestion.id] = '';
+        }
+      }
+    }
+    const attempt = buildAttemptRecord(exam, mode, partIds, normalizedAnswers, durationSeconds);
     setState((prev) => recordAttemptInState(prev, attempt));
+    setActiveDynamicExam(null);
     navigate({ name: 'result', attemptId: attempt.id });
   };
 
@@ -166,7 +196,10 @@ export function App() {
 
   // Fullscreen Exam Route (no lobby dock / top HUD!)
   if (route.name === 'exam') {
-    const exam = getExamById(route.examId) || ALL_EXAMS[0];
+    const exam =
+      route.examId === MISTAKE_REVIEW_EXAM_ID
+        ? activeDynamicExam || buildMistakeReviewExam(state.attempts, ALL_EXAMS) || ALL_EXAMS[0]
+        : getExamById(route.examId) || ALL_EXAMS[0];
     const partIds = route.partIds?.length ? route.partIds : exam.parts.map((p) => p.id);
     return (
       <ExamPage
@@ -174,7 +207,13 @@ export function App() {
         mode={route.mode}
         partIds={partIds}
         state={state}
-        onExit={() => navigate({ name: 'map', worldId: exam.worldId })}
+        onExit={() =>
+          navigate(
+            exam.id === MISTAKE_REVIEW_EXAM_ID
+              ? { name: 'practice' }
+              : { name: 'map', worldId: exam.worldId }
+          )
+        }
         onSubmit={(answers, duration) => handleSubmitExam(exam, route.mode, partIds, answers, duration)}
         onChangeTheme={(themeId) =>
           setState((prev) => ({ ...prev, profile: { ...prev.profile, activeThemeId: themeId } }))
@@ -232,6 +271,10 @@ export function App() {
           onNavigate={navigate}
           onSaveTipWord={handleSaveTipWord}
           onRetry={() => {
+            if (activeAttempt.examId === MISTAKE_REVIEW_EXAM_ID) {
+              handleStartMistakeReview();
+              return;
+            }
             const exam = getExamById(activeAttempt.examId);
             if (exam) {
               handleStartExam(exam, activeAttempt.mode, activeAttempt.partIds);
@@ -245,6 +288,7 @@ export function App() {
           state={state}
           onStartPart={handleStartExam}
           onPickExam={(exam) => setModeModalExam(exam)}
+          onStartMistakeReview={handleStartMistakeReview}
         />
       )}
 
@@ -306,6 +350,7 @@ export function App() {
             showToast('Đã đặt lại dữ liệu về mặc định.');
           }}
           onLaunchWeakPart={handleLaunchWeakPart}
+          onStartMistakeReview={handleStartMistakeReview}
         />
       )}
 
@@ -339,15 +384,19 @@ export function App() {
 
       {/* Daily Quests Modal */}
       {showQuests && (
-        <div className="fixed inset-0 z-50 bg-[#0B0620]/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-[28px] bg-[#241655] border-2 border-white/20 overflow-hidden text-white shadow-2xl">
-            <div className="px-5 py-4 bg-gradient-to-r from-[#EC4899] to-[#8B5CF6] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Gift className="w-6 h-6 text-amber-200" />
+        <div className="fixed inset-0 z-50 bg-[#050814]/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-[26px] bg-[#111A33] border border-slate-700/80 overflow-hidden text-white shadow-2xl">
+            <div className="px-5 py-4 bg-[#172242] border-b border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Gift className="w-5 h-5 text-amber-300" />
                 <h2 className="font-display text-xl font-extrabold">Nhiệm Vụ Hằng Ngày</h2>
               </div>
-              <button type="button" onClick={() => setShowQuests(false)} className="cursor-pointer">
-                <X className="w-5 h-5" />
+              <button
+                type="button"
+                onClick={() => setShowQuests(false)}
+                className="w-8 h-8 rounded-lg bg-white/8 hover:bg-white/15 flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-5 space-y-3">
@@ -359,24 +408,24 @@ export function App() {
                 return (
                   <div
                     key={q.id}
-                    className="rounded-2xl bg-white/8 border border-white/15 p-3.5 space-y-2"
+                    className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-extrabold">
+                      <p className="text-sm font-extrabold text-white">
                         {state.profile.language === 'vi' ? q.titleVi : q.titleEn}
                       </p>
-                      <span className="text-xs font-black text-amber-300 shrink-0">
-                        +{q.rewardCoins} Xu{q.rewardDiamonds > 0 ? ` +${q.rewardDiamonds}💎` : ''}
+                      <span className="text-xs font-black text-amber-300 shrink-0 tabular-nums">
+                        +{q.rewardCoins} Xu{q.rewardDiamonds > 0 ? ` +${q.rewardDiamonds} KC` : ''}
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 h-2.5 rounded-full bg-white/10 overflow-hidden">
+                      <div className="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
                         <div
                           className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className="text-xs font-black w-10 text-right">
+                      <span className="text-xs font-black w-10 text-right tabular-nums text-slate-300">
                         {val}/{q.target}
                       </span>
                     </div>
@@ -403,7 +452,7 @@ export function App() {
 
       {/* Toast Feedback */}
       {toast && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-emerald-500 text-white font-display font-extrabold text-sm shadow-2xl border-2 border-white/40">
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-display font-extrabold text-sm shadow-2xl border border-emerald-300/40">
           {toast}
         </div>
       )}

@@ -3,6 +3,7 @@ import { LISTENING_EXAMS } from './exams-listening';
 import { RW_EXAMS } from './exams-rw';
 import { SPEAKING_EXAMS } from './exams-speaking';
 import { EXPANSION_EXAMS } from './exams-expansion';
+import { LATEST_2025_EXAMS } from './exams-2025';
 
 export const MOCK_AND_BONUS_EXAMS: Exam[] = [
   {
@@ -243,6 +244,7 @@ export const ALL_EXAMS: Exam[] = [
   ...SPEAKING_EXAMS,
   ...MOCK_AND_BONUS_EXAMS,
   ...EXPANSION_EXAMS,
+  ...LATEST_2025_EXAMS,
 ];
 
 export function getExamById(id: string): Exam | undefined {

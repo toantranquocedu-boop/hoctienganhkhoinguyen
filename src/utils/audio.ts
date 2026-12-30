@@ -1,4 +1,11 @@
 import type { AudioLine } from '../types';
+import {
+  prepareTextForBritishTTS,
+  selectBestBritishVoice,
+  type BritishVoiceSelection,
+} from './tts';
+
+export { prepareTextForBritishTTS, selectBestBritishVoice };
 
 let audioCtx: AudioContext | null = null;
 
@@ -82,49 +89,82 @@ export const sfx = {
   },
 };
 
-/* --- Web Speech API TTS Engine --- */
+/* --- Web Speech API British English (en-GB) TTS Engine --- */
 
 let activeSequenceId = 0;
+let cachedVoices: SpeechSynthesisVoice[] = [];
+let voicesListenerAttached = false;
 
-function pickVoice(speaker: AudioLine['speaker']): SpeechSynthesisVoice | null {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices.length) return null;
-
-  const enGB = voices.filter((v) => v.lang.toLowerCase().startsWith('en-gb'));
-  const enUS = voices.filter((v) => v.lang.toLowerCase().startsWith('en-us'));
-  const enAny = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
-  const pool = enGB.length ? enGB : enUS.length ? enUS : enAny;
-  if (!pool.length) return null;
-
-  const findMatch = (keywords: string[]) =>
-    pool.find((v) => keywords.some((k) => v.name.toLowerCase().includes(k)));
-
-  if (speaker === 'Woman' || speaker === 'Girl') {
-    return (
-      findMatch(['female', 'hazel', 'libby', 'sonia', 'susan', 'serena', 'zira', 'samantha', 'victoria', 'google uk english female']) ||
-      pool[0]
-    );
+function refreshVoices(): SpeechSynthesisVoice[] {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  const current = window.speechSynthesis.getVoices();
+  if (current.length > 0) {
+    cachedVoices = current;
   }
-  if (speaker === 'Man' || speaker === 'Boy') {
-    return (
-      findMatch(['male', 'george', 'ryan', 'daniel', 'david', 'mark', 'google uk english male']) ||
-      pool[pool.length > 1 ? 1 : 0]
-    );
+  if (!voicesListenerAttached) {
+    voicesListenerAttached = true;
+    try {
+      window.speechSynthesis.addEventListener?.('voiceschanged', () => {
+        const next = window.speechSynthesis.getVoices();
+        if (next.length > 0) cachedVoices = next;
+      });
+    } catch {
+      // Older Safari fallback
+      window.speechSynthesis.onvoiceschanged = () => {
+        const next = window.speechSynthesis.getVoices();
+        if (next.length > 0) cachedVoices = next;
+      };
+    }
   }
-  return findMatch(['google uk english female', 'libby', 'sonia', 'samantha', 'zira']) || pool[0];
+  return cachedVoices;
 }
 
-function getPitch(speaker: AudioLine['speaker']): number {
+// Pre-warm voices on module load in browser
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  refreshVoices();
+}
+
+function ensureVoicesReady(timeoutMs = 320): Promise<SpeechSynthesisVoice[]> {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return Promise.resolve([]);
+  }
+  const immediate = refreshVoices();
+  if (immediate.length > 0) return Promise.resolve(immediate);
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      resolve(refreshVoices());
+    };
+    const timer = window.setTimeout(finish, timeoutMs);
+    const handler = () => {
+      window.clearTimeout(timer);
+      window.speechSynthesis.removeEventListener?.('voiceschanged', handler);
+      finish();
+    };
+    window.speechSynthesis.addEventListener?.('voiceschanged', handler);
+  });
+}
+
+export function getBritishVoiceStatus(
+  speaker: AudioLine['speaker'] = 'Narrator'
+): BritishVoiceSelection<SpeechSynthesisVoice> {
+  const voices = refreshVoices();
+  return selectBestBritishVoice(voices, speaker);
+}
+
+function getPitch(speaker: AudioLine['speaker'], hasDistinctGenderVoice: boolean): number {
   switch (speaker) {
     case 'Girl':
-      return 1.24;
+      return hasDistinctGenderVoice ? 1.12 : 1.18;
     case 'Boy':
-      return 1.12;
+      return hasDistinctGenderVoice ? 1.06 : 1.08;
     case 'Woman':
-      return 1.05;
+      return 1.02;
     case 'Man':
-      return 0.88;
+      return hasDistinctGenderVoice ? 0.94 : 0.88;
     default:
       return 1.0;
   }
@@ -143,14 +183,29 @@ export function isSpeechSupported(): boolean {
 
 export function speakWord(text: string, rate = 0.92, speaker: AudioLine['speaker'] = 'Narrator') {
   if (!isSpeechSupported()) return;
+  const wasSpeaking = window.speechSynthesis.speaking || window.speechSynthesis.pending;
   stopSpeech();
-  const utter = new SpeechSynthesisUtterance(text);
-  const voice = pickVoice(speaker);
-  if (voice) utter.voice = voice;
-  utter.lang = voice?.lang || 'en-GB';
-  utter.rate = rate;
-  utter.pitch = getPitch(speaker);
-  window.speechSynthesis.speak(utter);
+  const seqId = activeSequenceId;
+
+  const run = async () => {
+    const voices = await ensureVoicesReady();
+    if (seqId !== activeSequenceId) return;
+
+    const prepared = prepareTextForBritishTTS(text);
+    const utter = new SpeechSynthesisUtterance(prepared);
+    const selection = selectBestBritishVoice(voices, speaker);
+    if (selection.voice) utter.voice = selection.voice;
+    utter.lang = selection.isBritish ? 'en-GB' : selection.voice?.lang || 'en-GB';
+    utter.rate = Math.max(0.65, Math.min(1.25, rate));
+    utter.pitch = getPitch(speaker, Boolean(selection.voice));
+    window.speechSynthesis.speak(utter);
+  };
+
+  if (wasSpeaking) {
+    window.setTimeout(run, 45);
+  } else {
+    void run();
+  }
 }
 
 export function speakDialogue(
@@ -167,39 +222,53 @@ export function speakDialogue(
     options.onError?.();
     return;
   }
+  const wasSpeaking = window.speechSynthesis.speaking || window.speechSynthesis.pending;
   stopSpeech();
   const seqId = activeSequenceId;
-  const rate = options.rate ?? 0.95;
+  const rate = options.rate ?? 0.92;
   let idx = options.startIndex ?? 0;
 
-  const playNext = () => {
+  const startSequence = async () => {
+    const voices = await ensureVoicesReady();
     if (seqId !== activeSequenceId) return;
-    if (idx >= lines.length) {
-      options.onLineChange?.(-1);
-      options.onComplete?.();
-      return;
-    }
-    const line = lines[idx];
-    options.onLineChange?.(idx);
-    const utter = new SpeechSynthesisUtterance(line.text);
-    const voice = pickVoice(line.speaker);
-    if (voice) utter.voice = voice;
-    utter.lang = voice?.lang || 'en-GB';
-    utter.rate = line.speaker === 'Narrator' ? Math.max(0.7, rate * 0.96) : rate;
-    utter.pitch = getPitch(line.speaker);
 
-    utter.onend = () => {
+    const playNext = () => {
       if (seqId !== activeSequenceId) return;
-      idx += 1;
-      setTimeout(playNext, line.speaker === 'Narrator' ? 420 : 280);
+      if (idx >= lines.length) {
+        options.onLineChange?.(-1);
+        options.onComplete?.();
+        return;
+      }
+      const line = lines[idx];
+      options.onLineChange?.(idx);
+
+      const prepared = prepareTextForBritishTTS(line.text);
+      const utter = new SpeechSynthesisUtterance(prepared);
+      const selection = selectBestBritishVoice(voices, line.speaker);
+      if (selection.voice) utter.voice = selection.voice;
+      utter.lang = selection.isBritish ? 'en-GB' : selection.voice?.lang || 'en-GB';
+      utter.rate = line.speaker === 'Narrator' ? Math.max(0.7, rate * 0.95) : rate;
+      utter.pitch = getPitch(line.speaker, Boolean(selection.voice));
+
+      utter.onend = () => {
+        if (seqId !== activeSequenceId) return;
+        idx += 1;
+        window.setTimeout(playNext, line.speaker === 'Narrator' ? 460 : 300);
+      };
+      utter.onerror = () => {
+        if (seqId !== activeSequenceId) return;
+        options.onLineChange?.(-1);
+        options.onComplete?.();
+      };
+      window.speechSynthesis.speak(utter);
     };
-    utter.onerror = () => {
-      if (seqId !== activeSequenceId) return;
-      options.onLineChange?.(-1);
-      options.onComplete?.();
-    };
-    window.speechSynthesis.speak(utter);
+
+    playNext();
   };
 
-  playNext();
+  if (wasSpeaking) {
+    window.setTimeout(startSequence, 45);
+  } else {
+    void startSequence();
+  }
 }

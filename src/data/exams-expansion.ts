@@ -274,7 +274,7 @@ export const EXPANSION_EXAMS: Exam[] = [
           ],
           correctAnswer: 'B',
           explanationVi: 'Nội dung chính của truyện là khám phá bản đồ cổ trong hang động bí mật.',
-          explanationEn: 'Option B summarizes the whole story accurately.',
+          explanationEn: 'Option B summarises the whole story accurately.',
         },
       },
       {

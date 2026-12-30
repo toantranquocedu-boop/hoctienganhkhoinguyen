@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
+  CheckCircle2,
   Download,
   Lock,
   RotateCcw,
   Shield,
+  Target,
   Trash2,
   Upload,
   UserCheck,
@@ -17,6 +20,7 @@ import {
   importStateJson,
 } from '../utils/storage';
 import { formatTime } from '../utils/scoring';
+import { extractUnresolvedMistakes } from '../utils/mistakes';
 
 interface ParentPageProps {
   state: AppState;
@@ -25,6 +29,7 @@ interface ParentPageProps {
   onImportState: (next: AppState) => void;
   onResetAll: () => void;
   onLaunchWeakPart: (flyersPartTag: string) => void;
+  onStartMistakeReview: () => void;
 }
 
 export const ParentPage: React.FC<ParentPageProps> = ({
@@ -34,14 +39,17 @@ export const ParentPage: React.FC<ParentPageProps> = ({
   onImportState,
   onResetAll,
   onLaunchWeakPart,
+  onStartMistakeReview,
 }) => {
   const isVi = state.profile.language === 'vi';
   const [pinInput, setPinInput] = useState('');
   const [unlocked, setUnlocked] = useState(!state.profile.parentPin);
   const [pinError, setPinError] = useState(false);
   const [importMsg, setImportMsg] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const { buckets, weakParts } = getSkillStats(state.attempts);
+  const unresolvedCount = extractUnresolvedMistakes(state.attempts, ALL_EXAMS).length;
   const totalShields = state.attempts.reduce((s, a) => s + a.shields, 0);
   const avgPct = state.attempts.length
     ? Math.round(state.attempts.reduce((s, a) => s + a.percentage, 0) / state.attempts.length)
@@ -149,19 +157,22 @@ export const ParentPage: React.FC<ParentPageProps> = ({
       {importMsg && <p className="text-sm font-bold text-emerald-300 px-2">{importMsg}</p>}
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {[
-          { label: 'Bài đã hoàn thành', value: state.attempts.length, icon: '📝' },
-          { label: 'Điểm trung bình', value: `${avgPct}%`, icon: '🎯' },
-          { label: 'Tổng Khiên tích lũy', value: totalShields, icon: '🛡️' },
-          { label: 'Từ vựng đã thuộc', value: state.masteredVocabIds.length, icon: '📚' },
-        ].map((k) => (
-          <div key={k.label} className="glass-panel rounded-3xl p-4">
-            <span className="text-2xl">{k.icon}</span>
-            <p className="font-display text-3xl font-extrabold text-white mt-1">{k.value}</p>
-            <p className="text-xs font-bold text-purple-200">{k.label}</p>
-          </div>
-        ))}
+          { label: 'Bài đã hoàn thành', value: state.attempts.length, Icon: CheckCircle2, color: 'text-emerald-300' },
+          { label: 'Điểm trung bình', value: `${avgPct}%`, Icon: Target, color: 'text-sky-300' },
+          { label: 'Tổng Khiên tích lũy', value: totalShields, Icon: Shield, color: 'text-amber-300' },
+          { label: 'Từ vựng đã thuộc', value: state.masteredVocabIds.length, Icon: BookOpen, color: 'text-violet-300' },
+        ].map((k) => {
+          const Icon = k.Icon;
+          return (
+            <div key={k.label} className="glass-panel rounded-2xl p-4 sm:p-5">
+              <Icon className={`w-5 h-5 ${k.color}`} />
+              <p className="font-display text-3xl font-extrabold text-white mt-2 tabular-nums">{k.value}</p>
+              <p className="text-xs font-bold text-slate-400 mt-0.5">{k.label}</p>
+            </div>
+          );
+        })}
       </div>
 
       {/* Skill Mastery + Weak Part Recommendation */}
@@ -191,10 +202,22 @@ export const ParentPage: React.FC<ParentPageProps> = ({
         </section>
 
         <section className="glass-panel rounded-3xl p-5 space-y-3">
-          <h2 className="font-display text-xl font-extrabold text-white flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-amber-300" />
-            Gợi ý ôn tập trọng tâm cho bé
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-extrabold text-white flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-300" />
+              Gợi ý ôn tập trọng tâm cho bé
+            </h2>
+            {unresolvedCount > 0 && (
+              <button
+                type="button"
+                onClick={onStartMistakeReview}
+                className="btn-3d btn-3d-gold px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Ôn {unresolvedCount} câu hay sai
+              </button>
+            )}
+          </div>
           {weakParts.length === 0 ? (
             <p className="text-sm text-purple-100/80">
               Khi bé làm ít nhất 1 bài thi, hệ thống sẽ tự phân tích chính xác Part nào cần ôn lại nhất!
@@ -324,62 +347,41 @@ export const ParentPage: React.FC<ParentPageProps> = ({
           </label>
         </div>
 
-        <div className="rounded-2xl bg-indigo-500/15 border border-indigo-400/35 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display font-extrabold text-base text-white">
-                ✨ AI Chấm Writing & Speaking (Tùy chọn — Gemini API)
-              </h3>
-              <p className="text-xs text-purple-100/80">
-                Key chỉ lưu riêng trên trình duyệt máy này. Khi để trống, app vẫn có chế độ chấm nhanh Offline miễn phí!
-              </p>
-            </div>
-            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black ${state.profile.geminiApiKey ? 'bg-emerald-400 text-emerald-950' : 'bg-white/15 text-purple-100'}`}>
-              {state.profile.geminiApiKey ? 'ĐÃ BẬT AI GEMINI' : 'Đang dùng Offline'}
-            </span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-            <label className="space-y-1 sm:col-span-2">
-              <span className="text-xs font-bold text-purple-200">Gemini API Key</span>
-              <input
-                type="password"
-                value={state.profile.geminiApiKey || ''}
-                onChange={(e) => onUpdateProfile({ geminiApiKey: e.target.value })}
-                placeholder="Dán AIza... vào đây (từ aistudio.google.com)"
-                className="w-full px-3 py-2 rounded-xl bg-white text-indigo-950 font-bold"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs font-bold text-purple-200">Mô hình AI</span>
-              <select
-                value={state.profile.geminiModel || 'gemini-2.5-flash'}
-                onChange={(e) => onUpdateProfile({ geminiModel: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-white text-indigo-950 font-bold"
-              >
-                <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh)</option>
-                <option value="gemini-2.5-pro">gemini-2.5-pro (Kỹ hơn)</option>
-                <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-              </select>
-            </label>
-          </div>
-        </div>
-
-        <div className="pt-2 border-t border-white/10 flex flex-wrap justify-between items-center gap-3">
-          <p className="text-xs text-purple-200/80">
+        <div className="pt-3 border-t border-white/10 flex flex-wrap justify-between items-center gap-3">
+          <p className="text-xs text-slate-400">
             Dữ liệu lưu tự động trên trình duyệt máy này — không gửi đi đâu, không quảng cáo.
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              if (window.confirm('Anh chắc chắn muốn xóa toàn bộ tiến độ để làm lại từ đầu chứ?')) {
-                onResetAll();
-              }
-            }}
-            className="px-3.5 py-2 rounded-full bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
-          >
-            <Trash2 className="w-4 h-4" />
-            <RotateCcw className="w-3.5 h-3.5" /> Đặt lại dữ liệu
-          </button>
+          {confirmReset ? (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-rose-300">Xóa toàn bộ tiến độ?</span>
+              <button
+                type="button"
+                onClick={() => {
+                  onResetAll();
+                  setConfirmReset(false);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold cursor-pointer"
+              >
+                Xác nhận xóa
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold cursor-pointer"
+              >
+                Hủy
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-rose-200 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+              <RotateCcw className="w-3.5 h-3.5" /> Đặt lại dữ liệu
+            </button>
+          )}
         </div>
       </section>
     </main>

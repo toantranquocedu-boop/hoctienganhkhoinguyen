@@ -34,7 +34,7 @@ export const SPEAKING_EXAMS: Exam[] = [
             prompt: 'Describe 3 differences between Picture A and Picture B!',
             keyPhrases: [
               'In my picture, the sky is sunny, but in Picture B it is cloudy.',
-              'In Picture A, there are two clouds / a red kite...',
+              'In Picture A, there are two ducks on the pond, but in Picture B there are three.',
               'The tent in Picture A is green, but in Picture B it is orange.',
             ],
             sampleAnswer:

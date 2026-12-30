@@ -17,24 +17,24 @@ export const ShopModal: React.FC<ShopModalProps> = ({ state, onClose, onBuyOrEqu
   const items = tab === 'hat' ? SHOP_HATS : THEME_SHOP_ITEMS;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0B0620]/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl rounded-[28px] bg-[#241655] border-2 border-white/20 shadow-2xl overflow-hidden text-white max-h-[90vh] flex flex-col">
-        <div className="px-6 py-4 bg-gradient-to-r from-[#D97706] to-[#F59E0B] text-amber-950 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+    <div className="fixed inset-0 z-50 bg-[#050814]/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="w-full max-w-2xl rounded-[26px] bg-[#111A33] border border-slate-700/80 shadow-2xl overflow-hidden text-white max-h-[90vh] flex flex-col">
+        <div className="px-6 py-4 bg-[#172242] border-b border-white/10 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5">
             <Mascot mood="cheer" hatId={state.profile.activeHatId} size={52} />
             <div>
-              <h2 className="font-display text-2xl font-extrabold leading-tight">
-                {isVi ? 'Cửa Hàng Phụ Kiện Milo' : 'Milo Cosmic Shop'}
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold leading-tight text-white">
+                {isVi ? 'Cửa Hàng Phụ Kiện Milo' : 'Milo Observatory Shop'}
               </h2>
-              <p className="text-xs font-bold">
-                {state.coins} Xu • 💎 {state.diamonds} {isVi ? 'Kim cương' : 'Diamonds'}
+              <p className="text-xs font-bold text-amber-300 tabular-nums mt-0.5">
+                {state.coins} Xu · {state.diamonds} {isVi ? 'Kim cương' : 'Diamonds'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-black/15 hover:bg-black/25 flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition-colors"
             aria-label="Đóng cửa hàng"
           >
             <X className="w-5 h-5" />
@@ -45,8 +45,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({ state, onClose, onBuyOrEqu
           <button
             type="button"
             onClick={() => setTab('hat')}
-            className={`px-4 py-2 rounded-full text-sm font-extrabold cursor-pointer ${
-              tab === 'hat' ? 'bg-amber-400 text-amber-950' : 'bg-white/10 text-purple-100'
+            className={`px-4 py-2 rounded-xl text-sm font-extrabold cursor-pointer transition-colors ${
+              tab === 'hat' ? 'bg-amber-400 text-amber-950' : 'bg-white/8 text-slate-300 hover:bg-white/14'
             }`}
           >
             {isVi ? 'Mũ cho Milo' : 'Milo Hats'}
@@ -54,8 +54,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({ state, onClose, onBuyOrEqu
           <button
             type="button"
             onClick={() => setTab('theme')}
-            className={`px-4 py-2 rounded-full text-sm font-extrabold cursor-pointer ${
-              tab === 'theme' ? 'bg-sky-400 text-sky-950' : 'bg-white/10 text-purple-100'
+            className={`px-4 py-2 rounded-xl text-sm font-extrabold cursor-pointer transition-colors ${
+              tab === 'theme' ? 'bg-sky-400 text-sky-950' : 'bg-white/8 text-slate-300 hover:bg-white/14'
             }`}
           >
             {isVi ? 'Hình nền phòng thi' : 'Exam Themes'}
@@ -78,26 +78,26 @@ export const ShopModal: React.FC<ShopModalProps> = ({ state, onClose, onBuyOrEqu
             return (
               <div
                 key={item.id}
-                className={`rounded-2xl p-4 border-2 flex flex-col justify-between gap-3 ${
+                className={`rounded-2xl p-4 border flex flex-col justify-between gap-3 ${
                   active
-                    ? 'bg-emerald-500/15 border-emerald-400'
-                    : 'bg-white/5 border-white/12'
+                    ? 'bg-emerald-500/12 border-emerald-400/70'
+                    : 'bg-white/[0.04] border-white/10'
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-2xl shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-white/8 border border-white/10 flex items-center justify-center text-xl shrink-0">
                     {item.preview}
                   </div>
                   <div>
-                    <h3 className="font-display font-bold text-base leading-snug">
+                    <h3 className="font-display font-bold text-base leading-snug text-white">
                       {isVi ? item.nameVi : item.nameEn}
                     </h3>
-                    <p className="text-xs text-purple-100/80 mt-0.5">{item.descriptionVi}</p>
+                    <p className="text-xs text-slate-300 mt-0.5">{item.descriptionVi}</p>
                   </div>
                 </div>
 
                 {active ? (
-                  <div className="py-2 rounded-xl bg-emerald-500/25 text-emerald-200 text-xs font-extrabold flex items-center justify-center gap-1">
+                  <div className="py-2 rounded-xl bg-emerald-500/20 text-emerald-200 text-xs font-extrabold flex items-center justify-center gap-1">
                     <Check className="w-4 h-4" />
                     {isVi ? 'Đang sử dụng' : 'Equipped'}
                   </div>
@@ -120,16 +120,16 @@ export const ShopModal: React.FC<ShopModalProps> = ({ state, onClose, onBuyOrEqu
                       sfx.coin(state.profile.soundEnabled);
                       onBuyOrEquip(item);
                     }}
-                    className={`py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 ${
+                    className={`py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 tabular-nums ${
                       canAfford
                         ? 'btn-3d btn-3d-gold cursor-pointer'
-                        : 'bg-white/10 text-purple-300/60 cursor-not-allowed'
+                        : 'bg-white/8 text-slate-400 cursor-not-allowed'
                     }`}
                   >
                     {!canAfford && <Lock className="w-3.5 h-3.5" />}
                     <span>
                       {item.priceCoins} Xu
-                      {item.priceDiamonds > 0 ? ` + ${item.priceDiamonds} 💎` : ''}
+                      {item.priceDiamonds > 0 ? ` + ${item.priceDiamonds} Kim cương` : ''}
                     </span>
                   </button>
                 )}

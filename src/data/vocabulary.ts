@@ -114,7 +114,7 @@ export const FLYERS_VOCAB: VocabItem[] = [
   // Space & Technology
   { id: 'v-screen', word: 'screen', ipa: '/skriːn/', meaningVi: 'màn hình', pos: 'noun', topic: 'space', example: 'Look at the bright map on the screen.', exampleVi: 'Nhìn bản đồ sáng trên màn hình kìa.', emoji: '🖥️', level: 'A2' },
   { id: 'v-keyboard', word: 'keyboard', ipa: '/ˈkiːbɔːd/', meaningVi: 'bàn phím', pos: 'noun', topic: 'space', example: 'She typed the story on her keyboard.', exampleVi: 'Bạn ấy gõ câu chuyện trên bàn phím.', emoji: '⌨️', level: 'A2' },
-  { id: 'v-wifi', word: 'online', ipa: '/ˈɒnlaɪn/', meaningVi: 'trực tuyến', pos: 'adj', topic: 'space', example: 'We practise English tests online.', exampleVi: 'Chúng tớ luyện đề tiếng Anh trực tuyến.', emoji: '🌐', level: 'A2' },
+  { id: 'v-wifi', word: 'online', ipa: '/ˌɒnˈlaɪn/', meaningVi: 'trực tuyến', pos: 'adj', topic: 'space', example: 'We practise English tests online.', exampleVi: 'Chúng tớ luyện đề tiếng Anh trực tuyến.', emoji: '🌐', level: 'A2' },
   { id: 'v-metal', word: 'metal', ipa: '/ˈmetl/', meaningVi: 'kim loại', pos: 'noun', topic: 'space', example: 'The robot is made of shiny metal.', exampleVi: 'Người máy được làm bằng kim loại sáng bóng.', emoji: '🔩', level: 'A2' },
   { id: 'v-plastic', word: 'plastic', ipa: '/ˈplæstɪk/', meaningVi: 'nhựa', pos: 'noun', topic: 'space', example: 'Recycle plastic bottles to help Earth.', exampleVi: 'Tái chế chai nhựa để bảo vệ Trái Đất.', emoji: '♻️', level: 'A2' },
   { id: 'v-silver', word: 'silver', ipa: '/ˈsɪlvə/', meaningVi: 'màu bạc / bạc', pos: 'adj', topic: 'space', example: 'He bought a silver rocket key-ring.', exampleVi: 'Cậu ấy mua móc khóa tên lửa màu bạc.', emoji: '🥈', level: 'A2' },
@@ -163,7 +163,7 @@ export const FLYERS_VOCAB: VocabItem[] = [
   { id: 'v-spoon', word: 'spoon', ipa: '/spuːn/', meaningVi: 'cái thìa / muỗng', pos: 'noun', topic: 'food', example: 'Stir the hot honey tea with a spoon.', exampleVi: 'Khuấy trà mật ong nóng bằng thìa nhé.', emoji: '🥄', level: 'A2' },
   { id: 'v-knife', word: 'knife', ipa: '/naɪf/', meaningVi: 'con dao', pos: 'noun', topic: 'food', example: 'Use a knife carefully to cut the cake.', exampleVi: 'Dùng dao cẩn thận khi cắt bánh nhé.', emoji: '🔪', level: 'A2' },
   { id: 'v-fork', word: 'fork', ipa: '/fɔːk/', meaningVi: 'cái nĩa', pos: 'noun', topic: 'food', example: 'Put the fork on the left side.', exampleVi: 'Đặt cái nĩa ở bên trái nhé.', emoji: '🍴', level: 'A2' },
-  { id: 'v-stomach', word: 'stomach-ache', ipa: '/ˈstʌməkeɪk/', meaningVi: 'đau bụng', pos: 'noun', topic: 'food', example: 'He ate too many sweets and got a stomach-ache.', exampleVi: 'Cậu ấy ăn quá nhiều kẹo nên bị đau bụng.', emoji: '🤒', level: 'A2' },
+  { id: 'v-stomach', word: 'stomach-ache', ipa: '/ˈstʌmək eɪk/', meaningVi: 'đau bụng', pos: 'noun', topic: 'food', example: 'He ate too many sweets and got a stomach-ache.', exampleVi: 'Cậu ấy ăn quá nhiều kẹo nên bị đau bụng.', emoji: '🤒', level: 'A2' },
   { id: 'v-cereal', word: 'cereal', ipa: '/ˈsɪəriəl/', meaningVi: 'ngũ cốc', pos: 'noun', topic: 'food', example: 'I eat cereal with cold milk at seven.', exampleVi: 'Tớ ăn ngũ cốc với sữa lạnh lúc 7 giờ.', emoji: '🥣', level: 'A2' },
   { id: 'v-fridge', word: 'fridge', ipa: '/frɪdʒ/', meaningVi: 'tủ lạnh', pos: 'noun', topic: 'food', example: 'Keep the orange juice in the fridge.', exampleVi: 'Để nước cam trong tủ lạnh nhé.', emoji: '🧊', level: 'A2' },
 

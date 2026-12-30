@@ -37,56 +37,61 @@ export const RoadmapPage: React.FC<RoadmapPageProps> = ({
   };
 
   return (
-    <main className="max-w-4xl mx-auto px-4 pt-4 pb-44">
-      {/* Header bar like FLYER roadmap */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-36">
+      {/* Top action bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <button
           type="button"
           onClick={() => {
             sfx.click(state.profile.soundEnabled);
             onNavigate({ name: 'lobby' });
           }}
-          className="glass-pill px-4 py-2 rounded-full text-sm font-extrabold flex items-center gap-1.5 hover:bg-white/15 cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-white/8 hover:bg-white/14 border border-white/12 text-sm font-bold text-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          {isVi ? 'Trở về' : 'Back'}
+          {isVi ? 'Trở về Đài Quan Sát' : 'Back to Observatory'}
         </button>
 
         <button
           type="button"
           onClick={handleRandom}
-          className="btn-3d btn-3d-coral px-5 py-2 rounded-full text-sm font-display font-extrabold flex items-center gap-1.5 cursor-pointer"
+          className="btn-3d btn-3d-coral px-5 py-2 rounded-xl text-sm font-display font-extrabold flex items-center gap-1.5 cursor-pointer"
         >
           <Dices className="w-4 h-4" />
-          {isVi ? 'NGẪU NHIÊN' : 'RANDOM'}
+          {isVi ? 'CHỌN ĐỀ NGẪU NHIÊN' : 'RANDOM EXAM'}
         </button>
       </div>
 
-      {/* Planet Banner */}
-      <div className="glass-panel rounded-[28px] p-5 sm:p-6 mb-8 flex flex-col sm:flex-row items-center gap-5">
-        <div className="shrink-0">
-          <PlanetArt worldId={world.id} size={116} />
+      {/* Illustrated Panoramic World Banner */}
+      <section className="glass-panel rounded-[28px] overflow-hidden mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
+          <div className="md:col-span-5 relative min-h-[190px] bg-[#0B1226]">
+            <PlanetArt
+              worldId={world.id}
+              variant="scene"
+              className="w-full h-full rounded-none border-0 shadow-none"
+            />
+            <div className="hidden md:block absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-[#111A33] to-transparent pointer-events-none" />
+          </div>
+          <div className="md:col-span-7 p-6 sm:p-7 flex flex-col justify-center">
+            <div className="flex items-center gap-2.5 text-xs font-extrabold tracking-wide uppercase mb-2">
+              <span style={{ color: world.accentColor }}>{world.cefr}</span>
+              <span className="text-slate-600">•</span>
+              <span className="text-slate-300">{world.planetLabel}</span>
+            </div>
+            <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white leading-tight">
+              {isVi ? world.nameVi : world.nameEn}
+            </h1>
+            <p className="text-sm text-slate-300 mt-2 leading-relaxed max-w-xl">
+              {isVi ? world.descriptionVi : world.descriptionEn}
+            </p>
+          </div>
         </div>
-        <div className="text-center sm:text-left">
-          <span
-            className="inline-block px-3 py-0.5 rounded-full text-xs font-black text-slate-950 mb-1.5"
-            style={{ background: world.accentColor }}
-          >
-            {world.cefr} • {world.planetLabel}
-          </span>
-          <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white">
-            {isVi ? world.nameVi : world.nameEn}
-          </h1>
-          <p className="text-sm text-purple-100/90 mt-1 max-w-xl">
-            {isVi ? world.descriptionVi : world.descriptionEn}
-          </p>
-        </div>
-      </div>
+      </section>
 
-      {/* Winding S-Curve Checkpoints */}
+      {/* Winding Roadmap Checkpoints */}
       <div className="relative space-y-5">
-        {/* Vertical glowing connector spine */}
-        <div className="hidden sm:block absolute left-1/2 -translate-x-1/2 top-8 bottom-8 w-2 rounded-full bg-gradient-to-b from-sky-400 via-violet-400 to-amber-400 opacity-35" />
+        <div className="hidden sm:block absolute left-1/2 -translate-x-1/2 top-8 bottom-8 w-1 rounded-full bg-gradient-to-b from-sky-400/50 via-indigo-400/40 to-amber-400/50" />
 
         {exams.map((exam, idx) => {
           const shields = bestShields[exam.id] || 0;
@@ -103,11 +108,10 @@ export const RoadmapPage: React.FC<RoadmapPageProps> = ({
                 isLeft ? 'sm:flex-row' : 'sm:flex-row-reverse'
               }`}
             >
-              {/* Card */}
+              {/* Exam Card */}
               <div className="w-full sm:w-[44%] relative">
-                {/* Horizontal connector branch linking card to center spine (desktop) */}
                 <span
-                  className={`hidden sm:block absolute top-1/2 -translate-y-1/2 h-1.5 w-[14%] rounded-full bg-gradient-to-r from-sky-400/50 to-violet-400/50 ${
+                  className={`hidden sm:block absolute top-1/2 -translate-y-1/2 h-0.5 w-[14%] bg-slate-600/60 ${
                     isLeft ? '-right-[14%]' : '-left-[14%]'
                   }`}
                 />
@@ -117,33 +121,31 @@ export const RoadmapPage: React.FC<RoadmapPageProps> = ({
                     sfx.click(state.profile.soundEnabled);
                     onPickExam(exam);
                   }}
-                  className="w-full text-left glass-panel rounded-3xl p-4 sm:p-5 border-2 border-white/15 hover:border-amber-300/80 hover:-translate-y-1 transition-all shadow-xl cursor-pointer group"
+                  className="w-full text-left glass-panel rounded-2xl p-5 border border-white/12 hover:border-amber-300/70 hover:-translate-y-0.5 transition-all cursor-pointer group"
                 >
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-2 mb-2 text-xs font-extrabold">
+                    <span className="flex items-center gap-2 text-sky-300">
                       <span
-                        className="sm:hidden w-6 h-6 rounded-full flex items-center justify-center text-xs font-black text-white shrink-0"
+                        className="sm:hidden w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-black text-slate-950 shrink-0"
                         style={{ background: world.accentColor }}
                       >
                         {idx + 1}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-white/12 text-sky-200 text-[11px] font-black">
-                        {exam.badgeTag || exam.level}
-                      </span>
-                    </div>
-                    <span className="flex items-center gap-1 text-xs font-bold text-amber-200">
-                      <Clock className="w-3.5 h-3.5" />
-                      {exam.recommendedMinutes}p
+                      <span className="uppercase tracking-wide">{exam.badgeTag || exam.level}</span>
+                    </span>
+                    <span className="flex items-center gap-1 text-slate-300 tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-amber-300" />
+                      {exam.recommendedMinutes} phút
                     </span>
                   </div>
 
                   <h2 className="font-display text-lg font-extrabold text-white group-hover:text-amber-300 transition-colors leading-snug">
                     {isVi ? exam.titleVi : exam.title}
                   </h2>
-                  <p className="text-xs text-purple-100/80 mt-1">{exam.subtitle}</p>
+                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">{exam.subtitle}</p>
 
                   {/* Meta & Shields */}
-                  <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                  <div className="mt-4 pt-3 border-t border-white/8 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-0.5">
                       {[1, 2, 3, 4, 5].map((n) => (
                         <Shield
@@ -151,31 +153,32 @@ export const RoadmapPage: React.FC<RoadmapPageProps> = ({
                           className={`w-4 h-4 ${
                             n <= shields
                               ? 'text-amber-400 fill-amber-400'
-                              : 'text-white/40 fill-white/10'
+                              : 'text-slate-600 fill-slate-800/60'
                           }`}
                         />
                       ))}
                     </div>
-                    <span className="text-[11px] font-extrabold text-emerald-300">
-                      {exam.parts.length} parts • {totalQ} câu • +{exam.rewardCoins} Xu
+                    <span className="text-[11px] font-extrabold text-emerald-300 tabular-nums">
+                      {exam.parts.length} parts · {totalQ} câu · +{exam.rewardCoins} Xu
                     </span>
                   </div>
                 </button>
               </div>
 
-              {/* Center Node Badge (desktop only; mobile uses inline card badge) */}
-              <div className="hidden sm:flex relative z-10 w-14 h-14 rounded-full items-center justify-center font-display text-2xl font-extrabold shadow-xl border-4 border-white/70 shrink-0"
+              {/* Center Node Badge (desktop) */}
+              <div
+                className="hidden sm:flex relative z-10 w-12 h-12 rounded-2xl items-center justify-center font-display text-xl font-extrabold shadow-lg border-2 border-white/40 shrink-0 tabular-nums"
                 style={{
-                  background: shields > 0
-                    ? 'linear-gradient(135deg, #FACC15, #F59E0B)'
-                    : `linear-gradient(135deg, ${world.accentColor}, #4C1D95)`,
-                  color: shields > 0 ? '#3A1F00' : '#FFFFFF',
+                  background:
+                    shields > 0
+                      ? 'linear-gradient(135deg, #FBBF24, #D97706)'
+                      : `linear-gradient(135deg, ${world.accentColor}, #1E293B)`,
+                  color: shields > 0 ? '#291400' : '#FFFFFF',
                 }}
               >
-                {shields >= 4 ? <Star className="w-7 h-7 fill-current" /> : idx + 1}
+                {shields >= 4 ? <Star className="w-6 h-6 fill-current" /> : idx + 1}
               </div>
 
-              {/* Spacer */}
               <div className="hidden sm:block sm:w-[44%]" />
             </div>
           );

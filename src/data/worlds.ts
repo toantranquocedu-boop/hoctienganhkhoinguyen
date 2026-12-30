@@ -27,8 +27,8 @@ export const WORLDS: WorldConfig[] = [
   },
   {
     id: 'speaking',
-    nameVi: 'Phòng Nói AI',
-    nameEn: 'Speaking Arena',
+    nameVi: 'Phòng Thu Nói A2',
+    nameEn: 'Speaking Studio',
     planetLabel: 'FLYERS SPEAKING',
     cefr: 'A2',
     descriptionVi: 'Thu âm giọng thật, nghe lại & so sánh câu mẫu cho đủ 4 phần thi Nói.',
@@ -136,7 +136,7 @@ export const MILO_TIPS_VI: string[] = [
 ];
 
 export const MILO_TIPS_EN: string[] = [
-  'Listening Part 2 tip: Watch out for names spelled letter by letter!',
+  'Listening Part 2 tip: Watch out for names spelt letter by letter!',
   'Reading Part 1 tip: Check singular vs plural endings carefully.',
   'For Part 3 gap-fill, decide if the blank needs a noun, verb, or adjective first.',
   'In Writing Part 7, aim for 20+ clear words using Past Simple verbs.',
