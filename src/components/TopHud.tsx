@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  AudioLines,
   BookOpen,
   Coins,
   Flame,
@@ -55,6 +56,13 @@ export const TopHud: React.FC<TopHudProps> = ({
       route: { name: 'practice' },
     },
     {
+      id: 'pronunciation',
+      label: isVi ? 'Phát âm' : 'Pronounce',
+      shortLabel: isVi ? 'Phát âm' : 'Sounds',
+      icon: <AudioLines className="w-4 h-4" />,
+      route: { name: 'pronunciation' },
+    },
+    {
       id: 'games',
       label: isVi ? 'Trò chơi' : 'Games',
       shortLabel: 'Game',
@@ -100,11 +108,12 @@ export const TopHud: React.FC<TopHudProps> = ({
         </button>
 
         {/* Zone 2: Clean single-line text navigation links */}
-        <nav className="hidden lg:flex items-center gap-6" aria-label="Điều hướng chính">
+        <nav className="hidden lg:flex items-center gap-5" aria-label="Điều hướng chính">
           {navItems.map((item) => {
             const active =
               route.name === item.id ||
-              (item.id === 'lobby' && route.name === 'map');
+              (item.id === 'lobby' && route.name === 'map') ||
+              (item.id === 'practice' && route.name === 'grammar');
             return (
               <button
                 key={item.id}
@@ -189,13 +198,14 @@ export const TopHud: React.FC<TopHudProps> = ({
 
       {/* Mobile compact single-row navigation bar */}
       <nav
-        className="lg:hidden border-t border-white/10 px-2 py-1.5 grid grid-cols-5 gap-1 bg-[#0B1226]/95"
+        className="lg:hidden border-t border-white/10 px-1.5 py-1.5 grid grid-cols-6 gap-0.5 bg-[#0B1226]/95"
         aria-label="Điều hướng di động"
       >
         {navItems.map((item) => {
           const active =
             route.name === item.id ||
-            (item.id === 'lobby' && route.name === 'map');
+            (item.id === 'lobby' && route.name === 'map') ||
+            (item.id === 'practice' && route.name === 'grammar');
           return (
             <button
               key={item.id}

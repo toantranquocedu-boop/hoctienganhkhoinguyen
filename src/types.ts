@@ -10,8 +10,11 @@ export type AppRoute =
   | { name: 'exam'; examId: string; mode: ExamMode; partIds?: string[] }
   | { name: 'result'; attemptId: string }
   | { name: 'practice' }
+  | { name: 'pronunciation' }
   | { name: 'games'; initialGame?: GameId }
-  | { name: 'notebook' }
+  | { name: 'notebook'; initialFilter?: 'all' | 'saved' | 'mastered' | 'due' | VocabTopic }
+  | { name: 'exam-day' }
+  | { name: 'grammar' }
   | { name: 'parent' };
 
 export type GameId = 'whack' | 'spelling' | 'rain' | 'memory' | 'wordhunt' | 'crossword' | 'puzzleflip';
@@ -275,6 +278,14 @@ export interface DailyProgress {
   claimedQuestIds: string[];
 }
 
+export type VocabReviewRating = 'again' | 'hard' | 'good';
+
+export interface VocabReviewEntry {
+  box: number; // 0 = learning/again, 1 = 1d, 2 = 4d, 3 = 7d, 4 = 14d
+  nextReviewDate: string; // YYYY-MM-DD
+  lastReviewedDate: string; // YYYY-MM-DD
+}
+
 export interface AppState {
   profile: UserProfile;
   coins: number;
@@ -286,6 +297,18 @@ export interface AppState {
   attempts: AttemptRecord[];
   savedVocabIds: string[];
   masteredVocabIds: string[];
+  vocabReview?: Record<string, VocabReviewEntry>;
+  completedPlanDays?: number[];
+  weeklyMissions?: { weekKey: string; claimedIds: string[] };
+  examDayHistory?: {
+    id: string;
+    setId: string;
+    setTitleVi: string;
+    createdAt: string;
+    attemptIds: string[];
+    totalShields: number;
+    maxShields: number;
+  }[];
   customVocab: VocabItem[];
   bestGameScores: Record<GameId, number>;
   daily: DailyProgress;

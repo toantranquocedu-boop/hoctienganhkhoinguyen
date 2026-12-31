@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { BookmarkPlus, CheckCircle2, Compass, RotateCcw, Shield, XCircle } from 'lucide-react';
+import { BookmarkPlus, CheckCircle2, Compass, Printer, RotateCcw, Shield, XCircle } from 'lucide-react';
 import type { AppRoute, AppState, AttemptRecord } from '../types';
 import { ALL_EXAMS } from '../data/exams-mock';
 import { formatTime, isQuestionCorrect, normalizeAnswer } from '../utils/scoring';
@@ -57,10 +57,120 @@ export const ResultPage: React.FC<ResultPageProps> = ({
       ? 'Khởi đầu đáng khen! Đọc kỹ giải thích rồi thử lại nhé.'
       : 'Nice try! Review the tips and try again.';
 
+  const formattedDate = new Date(attempt.createdAt).toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+
   return (
-    <main className="max-w-4xl mx-auto px-4 pt-4 pb-44 space-y-6">
+    <main className="max-w-4xl mx-auto px-4 pt-4 pb-16 space-y-6">
+      {/* Print-Only Cambridge A4 Certificate & Skill Breakdown Report */}
+      <section className="print-certificate hidden print:block bg-white text-slate-900 p-8 border-[6px] border-double border-amber-600 rounded-xl">
+        <div className="text-center border-b-2 border-amber-500/50 pb-5 space-y-2">
+          <p className="text-xs font-black tracking-[0.22em] uppercase text-indigo-900">
+            Flyers Quest · Cambridge A2 Flyers Virtual Studio
+          </p>
+          <h1 className="font-display text-3xl font-extrabold text-indigo-950 tracking-tight">
+            {isVi ? 'CHỨNG CHỈ THÀNH TÍCH & PHIẾU KẾT QUẢ' : 'CERTIFICATE OF ACHIEVEMENT & REPORT'}
+          </h1>
+          <p className="text-sm font-semibold text-slate-600">
+            {isVi ? 'Chứng nhận bạn nhỏ' : 'This certifies that'}
+          </p>
+          <p className="font-display text-4xl font-extrabold text-amber-700 py-1">
+            {state.profile.childName}
+          </p>
+          <p className="text-sm text-slate-700">
+            {isVi ? 'đã hoàn thành xuất sắc bài thi:' : 'has completed the assessment:'}{' '}
+            <strong className="text-slate-950">{attempt.examTitle}</strong>
+          </p>
+          <p className="text-xs font-bold text-slate-500">
+            {isVi ? `Ngày thi: ${formattedDate}` : `Date: ${formattedDate}`} ·{' '}
+            {isVi ? `Thời gian làm bài: ${formatTime(attempt.durationSeconds)}` : `Time: ${formatTime(attempt.durationSeconds)}`}
+          </p>
+        </div>
+
+        {/* 5 Golden Shields & Overall Score */}
+        <div className="py-6 flex flex-col items-center justify-center gap-3 border-b border-slate-200">
+          <div className="flex items-center gap-2">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Shield
+                key={n}
+                className={`w-11 h-11 ${
+                  n <= attempt.shields
+                    ? 'text-amber-600 fill-amber-400'
+                    : 'text-slate-300 fill-slate-100'
+                }`}
+              />
+            ))}
+          </div>
+          <div className="text-center">
+            <p className="font-display text-2xl font-extrabold text-indigo-950 tabular-nums">
+              {attempt.shields} / 5 {isVi ? 'KHIÊN CAMBRIDGE' : 'CAMBRIDGE SHIELDS'}
+            </p>
+            <p className="text-base font-bold text-slate-700 tabular-nums">
+              {isVi ? 'Điểm tổng:' : 'Overall score:'} {attempt.score}/{attempt.total} ({attempt.percentage}%)
+            </p>
+          </div>
+        </div>
+
+        {/* Part-by-Part Breakdown Table */}
+        <div className="py-5 space-y-3">
+          <h2 className="font-display text-lg font-extrabold text-indigo-950">
+            {isVi ? 'Bảng điểm chi tiết từng phần' : 'Detailed Part Breakdown'}
+          </h2>
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b-2 border-slate-300 text-xs uppercase text-slate-600">
+                <th className="py-2 pr-3">{isVi ? 'Phần thi' : 'Part'}</th>
+                <th className="py-2 pr-3">{isVi ? 'Nội dung' : 'Title'}</th>
+                <th className="py-2 pr-3 text-right">{isVi ? 'Điểm' : 'Score'}</th>
+                <th className="py-2 text-right">{isVi ? 'Tỉ lệ' : 'Accuracy'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {attempt.partScores.map((ps) => {
+                const pct = ps.total ? Math.round((ps.score / ps.total) * 100) : 0;
+                return (
+                  <tr key={ps.partId} className="border-b border-slate-200">
+                    <td className="py-2 pr-3 font-extrabold text-indigo-900 whitespace-nowrap">
+                      {ps.flyersPartTag}
+                    </td>
+                    <td className="py-2 pr-3 text-slate-800">{ps.titleVi}</td>
+                    <td className="py-2 pr-3 text-right font-bold tabular-nums">
+                      {ps.score}/{ps.total}
+                    </td>
+                    <td className="py-2 text-right font-extrabold tabular-nums">
+                      {pct}%
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Encouragement & Signatures */}
+        <div className="pt-6 mt-4 border-t border-slate-200 flex items-end justify-between gap-6">
+          <div className="max-w-sm">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-700 mb-1">
+              {isVi ? 'Nhận xét của trợ lý Milo' : 'Coach Milo Note'}
+            </p>
+            <p className="text-sm font-semibold text-slate-700 italic">{praiseText}</p>
+          </div>
+          <div className="text-center shrink-0 min-w-[160px]">
+            <p className="font-display text-lg font-extrabold text-indigo-950 border-b border-slate-400 pb-1">
+              Flyers Quest
+            </p>
+            <p className="text-[11px] font-bold text-slate-500 mt-1">
+              {isVi ? 'Chữ ký xác nhận kết quả' : 'Official Progress Report'}
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Summary Hero Card */}
-      <section className="glass-panel rounded-[32px] p-6 sm:p-8 text-center border-2 border-amber-300/40 shadow-2xl">
+      <section className="glass-panel rounded-[32px] p-6 sm:p-8 text-center border-2 border-amber-300/40 shadow-2xl print:hidden">
         <Mascot
           mood={attempt.shields >= 4 ? 'cheer' : 'happy'}
           hatId={state.profile.activeHatId}
@@ -124,8 +234,16 @@ export const ResultPage: React.FC<ResultPageProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => window.print()}
+            className="px-4 py-2.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 text-sm font-extrabold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Printer className="w-4 h-4" />
+            {isVi ? 'In phiếu kết quả & Chứng chỉ' : 'Print Certificate'}
+          </button>
+          <button
+            type="button"
             onClick={() => onNavigate({ name: 'parent' })}
-            className="px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 text-sm font-bold cursor-pointer"
+            className="px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 text-sm font-bold cursor-pointer whitespace-nowrap"
           >
             {isVi ? 'Xem báo cáo Phụ huynh' : 'Parent Report'}
           </button>
@@ -133,7 +251,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
       </section>
 
       {/* Part breakdown */}
-      <section className="glass-panel rounded-3xl p-5 space-y-3">
+      <section className="glass-panel rounded-3xl p-5 space-y-3 print:hidden">
         <h2 className="font-display text-xl font-extrabold text-white">
           {isVi ? 'Phân tích từng phần thi' : 'Part Breakdown'}
         </h2>
@@ -166,7 +284,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
 
       {/* Full Answer Key & Bilingual Explanations */}
       {parts.length > 0 && (
-        <section className="glass-panel rounded-3xl p-5 space-y-5">
+        <section className="glass-panel rounded-3xl p-5 space-y-5 print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-xl font-extrabold text-white">
               {isVi ? 'Đáp án & Giải thích chi tiết' : 'Detailed Answer Explanations'}

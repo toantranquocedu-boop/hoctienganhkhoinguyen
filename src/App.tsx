@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Check, Gift, X } from 'lucide-react';
-import type { AppRoute, AppState, Exam, ExamMode, GameId, ShopItem, VocabItem } from './types';
+import type {
+  AppRoute,
+  AppState,
+  Exam,
+  ExamMode,
+  GameId,
+  ShopItem,
+  VocabItem,
+  VocabReviewRating,
+} from './types';
 import { ALL_EXAMS, getExamById } from './data/exams-mock';
 import { DAILY_QUESTS } from './data/worlds';
+import { EXAM_DAY_SETS, type ActiveExamDaySession, type ExamDaySet } from './data/examDaySets';
+import { getIsoWeekKey } from './data/weeklyMissions';
 import { FLYERS_VOCAB } from './data/vocabulary';
 import {
   addCustomVocabItem,
@@ -10,7 +21,9 @@ import {
   loadState,
   recordAttemptInState,
   recordGameResult,
+  recordVocabReview,
   saveState,
+  toggleStudyPlanDay,
 } from './utils/storage';
 import { buildAttemptRecord } from './utils/scoring';
 import { buildMistakeReviewExam, MISTAKE_REVIEW_EXAM_ID } from './utils/mistakes';
@@ -27,8 +40,11 @@ import { RoadmapPage } from './pages/RoadmapPage';
 import { ExamPage } from './pages/ExamPage';
 import { ResultPage } from './pages/ResultPage';
 import { PracticeHubPage } from './pages/PracticeHubPage';
+import { PronunciationPage } from './pages/PronunciationPage';
 import { GamesPage } from './pages/GamesPage';
 import { NotebookPage } from './pages/NotebookPage';
+import { ExamDayPage } from './pages/ExamDayPage';
+import { GrammarPage } from './pages/GrammarPage';
 import { ParentPage } from './pages/ParentPage';
 
 export function App() {
@@ -38,6 +54,7 @@ export function App() {
   const [showShop, setShowShop] = useState(false);
   const [showQuests, setShowQuests] = useState(false);
   const [activeDynamicExam, setActiveDynamicExam] = useState<Exam | null>(null);
+  const [examDaySession, setExamDaySession] = useState<ActiveExamDaySession | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -100,6 +117,58 @@ export function App() {
       }
     }
     const attempt = buildAttemptRecord(exam, mode, partIds, normalizedAnswers, durationSeconds);
+
+    // If running inside a 3-paper Full Exam Day simulation, advance to next paper or combined 15-Shield results
+    if (examDaySession && examDaySession.step < 3) {
+      const activeSet = EXAM_DAY_SETS.find((s) => s.id === examDaySession.setId);
+      const expectedExamId = activeSet
+        ? [activeSet.listeningExamId, activeSet.rwExamId, activeSet.speakingExamId][examDaySession.step]
+        : null;
+      if (activeSet && exam.id === expectedExamId) {
+        const nextAttemptIds = [...examDaySession.attemptIds, attempt.id];
+        const nextStep = (examDaySession.step + 1) as 0 | 1 | 2 | 3;
+        setState((prev) => {
+          const updated = recordAttemptInState(prev, attempt);
+          if (nextStep === 3) {
+            const totalShields = nextAttemptIds.reduce((sum, aid) => {
+              const found = updated.attempts.find((a) => a.id === aid);
+              return sum + (found ? found.shields : 0);
+            }, 0);
+            return {
+              ...updated,
+              coins: updated.coins + activeSet.bonusCoins,
+              diamonds: updated.diamonds + activeSet.bonusDiamonds,
+              examDayHistory: [
+                {
+                  id: `ed-${Date.now()}`,
+                  setId: activeSet.id,
+                  setTitleVi: activeSet.titleVi,
+                  createdAt: new Date().toISOString(),
+                  attemptIds: nextAttemptIds,
+                  totalShields,
+                  maxShields: 15,
+                },
+                ...(updated.examDayHistory || []),
+              ],
+            };
+          }
+          return updated;
+        });
+        setExamDaySession({
+          ...examDaySession,
+          step: nextStep,
+          attemptIds: nextAttemptIds,
+        });
+        if (nextStep === 3) {
+          sfx.fanfare(state.profile.soundEnabled);
+          showToast(`Hoàn thành 3 môn! +${activeSet.bonusCoins} Xu · +${activeSet.bonusDiamonds} 💎`);
+        }
+        setActiveDynamicExam(null);
+        navigate({ name: 'exam-day' });
+        return;
+      }
+    }
+
     setState((prev) => recordAttemptInState(prev, attempt));
     setActiveDynamicExam(null);
     navigate({ name: 'result', attemptId: attempt.id });
@@ -153,6 +222,49 @@ export function App() {
     showToast(`Nhận thưởng +${coins} Xu${diamonds > 0 ? ` +${diamonds} 💎` : ''}!`);
   };
 
+  const handleClaimWeeklyMission = (missionId: string, coins: number, diamonds: number) => {
+    const weekKey = getIsoWeekKey();
+    sfx.fanfare(state.profile.soundEnabled);
+    setState((prev) => {
+      const prevClaimed =
+        prev.weeklyMissions?.weekKey === weekKey ? prev.weeklyMissions.claimedIds : [];
+      if (prevClaimed.includes(missionId)) return prev;
+      return {
+        ...prev,
+        coins: prev.coins + coins,
+        diamonds: prev.diamonds + diamonds,
+        weeklyMissions: {
+          weekKey,
+          claimedIds: [...prevClaimed, missionId],
+        },
+      };
+    });
+    showToast(`Nhận thưởng nhiệm vụ tuần +${coins} Xu${diamonds > 0 ? ` +${diamonds} 💎` : ''}!`);
+  };
+
+  const handleStartExamDaySet = (set: ExamDaySet) => {
+    sfx.click(state.profile.soundEnabled);
+    setExamDaySession({
+      setId: set.id,
+      step: 0,
+      attemptIds: [],
+      startedAt: new Date().toISOString(),
+    });
+    navigate({ name: 'exam-day' });
+  };
+
+  const handleStartNextExamDayPaper = () => {
+    if (!examDaySession || examDaySession.step >= 3) return;
+    const activeSet = EXAM_DAY_SETS.find((s) => s.id === examDaySession.setId);
+    if (!activeSet) return;
+    const examId = [activeSet.listeningExamId, activeSet.rwExamId, activeSet.speakingExamId][
+      examDaySession.step
+    ];
+    const exam = getExamById(examId);
+    if (!exam) return;
+    handleStartExam(exam, 'test', exam.parts.map((p) => p.id));
+  };
+
   const handleSaveTipWord = (word: string, meaningVi: string, ipa?: string) => {
     const existing = FLYERS_VOCAB.find((v) => v.word.toLowerCase() === word.toLowerCase());
     if (existing) {
@@ -194,6 +306,39 @@ export function App() {
     navigate({ name: 'practice' });
   };
 
+  const handleTogglePlanDay = (day: number) => {
+    setState((prev) => {
+      const { state: next, bonusGranted } = toggleStudyPlanDay(prev, day);
+      if (bonusGranted) {
+        sfx.fanfare(prev.profile.soundEnabled);
+        showToast(`Hoàn thành Ngày ${day}! +30 Xu thưởng 🎉`);
+      }
+      return next;
+    });
+  };
+
+  const handleStartPlanExam = (examId: string, partIds?: string[]) => {
+    const exam = getExamById(examId);
+    if (!exam) {
+      navigate({ name: 'practice' });
+      return;
+    }
+    const targetParts =
+      partIds && partIds.length > 0
+        ? partIds.filter((pid) => exam.parts.some((p) => p.id === pid))
+        : exam.parts.map((p) => p.id);
+    handleStartExam(exam, 'practice', targetParts.length > 0 ? targetParts : exam.parts.map((p) => p.id));
+  };
+
+  const handleReviewVocab = (id: string, rating: VocabReviewRating) => {
+    if (rating === 'good') {
+      sfx.correct(state.profile.soundEnabled);
+    } else {
+      sfx.flip(state.profile.soundEnabled);
+    }
+    setState((prev) => recordVocabReview(prev, id, rating));
+  };
+
   // Fullscreen Exam Route (no lobby dock / top HUD!)
   if (route.name === 'exam') {
     const exam =
@@ -207,13 +352,17 @@ export function App() {
         mode={route.mode}
         partIds={partIds}
         state={state}
-        onExit={() =>
+        onExit={() => {
+          if (examDaySession && examDaySession.step < 3) {
+            navigate({ name: 'exam-day' });
+            return;
+          }
           navigate(
             exam.id === MISTAKE_REVIEW_EXAM_ID
               ? { name: 'practice' }
               : { name: 'map', worldId: exam.worldId }
-          )
-        }
+          );
+        }}
         onSubmit={(answers, duration) => handleSubmitExam(exam, route.mode, partIds, answers, duration)}
         onChangeTheme={(themeId) =>
           setState((prev) => ({ ...prev, profile: { ...prev.profile, activeThemeId: themeId } }))
@@ -252,6 +401,10 @@ export function App() {
           state={state}
           onNavigate={navigate}
           onOpenQuests={() => setShowQuests(true)}
+          onTogglePlanDay={handleTogglePlanDay}
+          onStartPlanExam={handleStartPlanExam}
+          onClaimWeeklyMission={handleClaimWeeklyMission}
+          onOpenExamDay={() => navigate({ name: 'exam-day' })}
         />
       )}
 
@@ -289,6 +442,33 @@ export function App() {
           onStartPart={handleStartExam}
           onPickExam={(exam) => setModeModalExam(exam)}
           onStartMistakeReview={handleStartMistakeReview}
+          onOpenExamDay={() => navigate({ name: 'exam-day' })}
+          onOpenGrammar={() => navigate({ name: 'grammar' })}
+        />
+      )}
+
+      {route.name === 'grammar' && (
+        <GrammarPage
+          state={state}
+          onNavigate={navigate}
+        />
+      )}
+
+      {route.name === 'exam-day' && (
+        <ExamDayPage
+          state={state}
+          session={examDaySession}
+          onBack={() => navigate({ name: 'lobby' })}
+          onStartSet={handleStartExamDaySet}
+          onStartNextPaper={handleStartNextExamDayPaper}
+          onResetSession={() => setExamDaySession(null)}
+        />
+      )}
+
+      {route.name === 'pronunciation' && (
+        <PronunciationPage
+          state={state}
+          onNavigate={navigate}
         />
       )}
 
@@ -306,6 +486,7 @@ export function App() {
       {route.name === 'notebook' && (
         <NotebookPage
           state={state}
+          initialFilter={route.initialFilter}
           onToggleSaved={(id) =>
             setState((prev) => ({
               ...prev,
@@ -330,6 +511,7 @@ export function App() {
               };
             });
           }}
+          onReviewVocab={handleReviewVocab}
           onAddCustomWord={(item) => setState((prev) => addCustomVocabItem(prev, item))}
         />
       )}
@@ -354,14 +536,16 @@ export function App() {
         />
       )}
 
-      <BottomDock
-        state={state}
-        onNavigate={navigate}
-        onOpenShop={() => setShowShop(true)}
-        onOpenQuests={() => setShowQuests(true)}
-        onQuickStart={() => setModeModalExam(getExamById('movers-bridge-1') || ALL_EXAMS[0])}
-        unclaimedQuestCount={unclaimedQuests.length}
-      />
+      {(route.name === 'lobby' || route.name === 'map') && (
+        <BottomDock
+          state={state}
+          onNavigate={navigate}
+          onOpenShop={() => setShowShop(true)}
+          onOpenQuests={() => setShowQuests(true)}
+          onQuickStart={() => setModeModalExam(getExamById('movers-bridge-1') || ALL_EXAMS[0])}
+          unclaimedQuestCount={unclaimedQuests.length}
+        />
+      )}
 
       {/* Mode Selection Modal */}
       {modeModalExam && (

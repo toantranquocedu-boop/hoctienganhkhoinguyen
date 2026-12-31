@@ -71,16 +71,45 @@ describe('Cambridge Flyers scoring engine', () => {
     assert.equal(speak3.parts.length, 4);
 
     const mockExams = getExamsByWorld('mock');
-    assert.ok(mockExams.length >= 3);
+    assert.ok(mockExams.length >= 5);
 
-    // Every single question across ALL_EXAMS must have a non-empty answer and Vietnamese explanation
+    const listen5 = getExamById('flyers-listening-5')!;
+    const listen6 = getExamById('flyers-listening-6')!;
+    assert.equal(listen5.parts.reduce((s, p) => s + p.questions.length, 0), 25);
+    assert.equal(listen6.parts.reduce((s, p) => s + p.questions.length, 0), 25);
+
+    const rw5 = getExamById('flyers-rw-5')!;
+    const rw6 = getExamById('flyers-rw-6')!;
+    assert.equal(rw5.parts.reduce((s, p) => s + p.questions.length + (p.extraTitleQuestion ? 1 : 0), 0), 44);
+    assert.equal(rw6.parts.reduce((s, p) => s + p.questions.length + (p.extraTitleQuestion ? 1 : 0), 0), 44);
+
+    assert.equal(getExamById('flyers-speaking-4')!.parts.length, 4);
+    assert.ok(getExamsByWorld('vocabulary').length >= 6);
+    assert.ok(getExamsByWorld('movers').length >= 3);
+
+    // Ensure unique exam IDs and unique part/question IDs across non-mock exams
+    const seenExamIds = new Set<string>();
+    const seenPartIds = new Set<string>();
+    const seenQIds = new Set<string>();
     for (const exam of ALL_EXAMS) {
+      assert.ok(!seenExamIds.has(exam.id), `Duplicate exam id: ${exam.id}`);
+      seenExamIds.add(exam.id);
       for (const part of exam.parts) {
+        if (exam.worldId !== 'mock') {
+          assert.ok(!seenPartIds.has(part.id), `Duplicate part id: ${part.id}`);
+          seenPartIds.add(part.id);
+        }
         for (const q of part.questions) {
+          if (exam.worldId !== 'mock') {
+            assert.ok(!seenQIds.has(q.id), `Duplicate question id: ${q.id}`);
+            seenQIds.add(q.id);
+          }
           assert.ok(q.correctAnswer.trim().length > 0, `Missing correctAnswer in ${q.id}`);
           assert.ok(q.explanationVi.trim().length > 0, `Missing explanationVi in ${q.id}`);
         }
       }
     }
+    assert.ok(ALL_EXAMS.length >= 30, `Expected at least 30 exams, got ${ALL_EXAMS.length}`);
+    assert.ok(seenQIds.size >= 400, `Expected at least 400 unique questions, got ${seenQIds.size}`);
   });
 });

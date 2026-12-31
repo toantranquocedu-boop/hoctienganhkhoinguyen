@@ -679,6 +679,38 @@ export const ExamPage: React.FC<ExamPageProps> = ({
                 : '2. Tap an object on the picture or list below to paint it:'}
             </p>
             {part.questions.map((q) => {
+              if (q.kind === 'gap-fill') {
+                const val = answers[q.id] || '';
+                const ok = showInstantCheck ? isQuestionCorrect(q, val) : null;
+                return (
+                  <div
+                    key={q.id}
+                    className={`rounded-2xl px-3.5 py-3 border-2 space-y-2 ${
+                      showInstantCheck
+                        ? ok
+                          ? 'bg-emerald-50 border-emerald-400'
+                          : 'bg-rose-50 border-rose-400'
+                        : 'bg-white border-indigo-200'
+                    }`}
+                  >
+                    <p className="text-sm font-extrabold text-slate-900">
+                      {q.number}. {q.prompt}
+                    </p>
+                    <input
+                      type="text"
+                      value={val}
+                      onChange={(e) => setAnswer(q.id, e.target.value)}
+                      placeholder={q.hint || (isVi ? 'Nhập từ nghe được...' : 'Type the word...')}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:border-sky-500"
+                    />
+                    {showInstantCheck && !ok && (
+                      <p className="text-xs font-black text-emerald-700">
+                        {isVi ? 'Đáp án đúng:' : 'Answer:'} {q.correctAnswer}
+                      </p>
+                    )}
+                  </div>
+                );
+              }
               if (q.kind !== 'colour-item') return null;
               const picked = answers[q.id] || '';
               const hex = COLOUR_OPTIONS.find((c) => c.id === picked)?.hex;
@@ -904,6 +936,49 @@ export const ExamPage: React.FC<ExamPageProps> = ({
                     </button>
                   ))}
                 </div>
+
+                {/* Offline Cambridge Flyers Sentence Frames & Connectors */}
+                <div className="rounded-2xl bg-sky-50/90 border border-sky-200 p-3 space-y-2">
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-black text-sky-900 uppercase tracking-wide">
+                      {isVi ? 'Khung câu mở đầu, cao trào & kết bài (chạm để chèn)' : 'Story sentence starters (tap to insert)'}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        'One sunny morning, ',
+                        'First, ',
+                        'Suddenly, ',
+                        'Next, ',
+                        'In the end, ',
+                        'Everyone felt very happy because ',
+                      ].map((starter) => (
+                        <button
+                          key={starter}
+                          type="button"
+                          onClick={() => setAnswer(q.id, `${val}${val && !val.endsWith(' ') && !val.endsWith('\n') ? ' ' : ''}${starter}`)}
+                          className="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-bold cursor-pointer transition-colors"
+                        >
+                          + {starter.trim()}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-sky-200/70">
+                    <span className="text-[11px] font-black text-indigo-800 mr-0.5">
+                      {isVi ? 'Từ nối A2:' : 'Connectors:'}
+                    </span>
+                    {['because', 'so', 'then', 'while', 'when', 'but', 'and'].map((conn) => (
+                      <button
+                        key={conn}
+                        type="button"
+                        onClick={() => setAnswer(q.id, `${val}${val && !val.endsWith(' ') ? ' ' : ''}${conn} `)}
+                        className="px-2 py-0.5 rounded-md bg-indigo-100 hover:bg-indigo-200 text-indigo-900 text-[11px] font-extrabold cursor-pointer transition-colors"
+                      >
+                        {conn}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <textarea
                   rows={5}
                   value={val}
@@ -967,6 +1042,44 @@ export const ExamPage: React.FC<ExamPageProps> = ({
                       “{ph}”
                     </span>
                   ))}
+                </div>
+
+                {/* Offline Speaking Frame & Connectors Coach */}
+                <div className="rounded-xl bg-white/85 border border-rose-200/80 p-2.5 space-y-1.5 text-[11px]">
+                  <p className="font-black text-rose-900 uppercase tracking-wide">
+                    {isVi ? 'Mẹo khung câu & từ nối chuẩn Flyers (chạm để nghe mẫu)' : 'Flyers speaking frames (tap to listen)'}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(currentPart.flyersPartTag.includes('P1') || currentPart.format === 'speaking-differences'
+                      ? [
+                          'In my picture, ..., but in your picture, ...',
+                          'Here there is ..., whereas there are ...',
+                        ]
+                      : currentPart.flyersPartTag.includes('P3') || currentPart.format === 'speaking-story'
+                      ? [
+                          'First, ... Next, ... Suddenly, ...',
+                          'Finally, they feel happy because ...',
+                        ]
+                      : currentPart.flyersPartTag.includes('P2') || currentPart.format === 'speaking-exchange'
+                      ? [
+                          'Where is it? / What time does it open?',
+                          'How much is it? / Is it near the ...?',
+                        ]
+                      : [
+                          'I usually ... because it is fun.',
+                          'My favourite ... is ..., and I also like ...',
+                        ]
+                    ).map((frame) => (
+                      <button
+                        key={frame}
+                        type="button"
+                        onClick={() => speakWord(frame.replace(/\.\.\./g, ' '), state.profile.audioRate, 'Girl')}
+                        className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-900 font-bold cursor-pointer text-left"
+                      >
+                        🔊 {frame}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Controls */}

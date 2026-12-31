@@ -1,7 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, Headphones, Mic, Play, RotateCcw, Search, Sparkles } from 'lucide-react';
+import {
+  BookOpen,
+  BookOpenCheck,
+  CheckCircle2,
+  Headphones,
+  Mic,
+  Play,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Trophy,
+} from 'lucide-react';
 import type { AppState, Exam, ExamMode } from '../types';
 import { ALL_EXAMS } from '../data/exams-mock';
+import { TOTAL_GRAMMAR_EXERCISES } from '../data/grammarExercises';
 import { extractUnresolvedMistakes } from '../utils/mistakes';
 import { sfx } from '../utils/audio';
 
@@ -10,6 +22,8 @@ interface PracticeHubPageProps {
   onStartPart: (exam: Exam, mode: ExamMode, partIds: string[]) => void;
   onPickExam: (exam: Exam) => void;
   onStartMistakeReview: () => void;
+  onOpenExamDay: () => void;
+  onOpenGrammar: () => void;
 }
 
 export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
@@ -17,9 +31,11 @@ export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
   onStartPart,
   onPickExam,
   onStartMistakeReview,
+  onOpenExamDay,
+  onOpenGrammar,
 }) => {
   const isVi = state.profile.language === 'vi';
-  const [skillFilter, setSkillFilter] = useState<'all' | 'listening' | 'reading-writing' | 'speaking'>('all');
+  const [skillFilter, setSkillFilter] = useState<'all' | 'listening' | 'reading-writing' | 'speaking' | 'rw-p34' | 'vocab-grammar'>('all');
   const [query, setQuery] = useState('');
 
   const unresolvedMistakes = useMemo(
@@ -49,14 +65,26 @@ export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
     return cards;
   }, [isVi]);
 
+  const totalUniqueQuestions = useMemo(
+    () => allPartCards.reduce((sum, c) => sum + c.count, 0),
+    [allPartCards]
+  );
+
   const filtered = allPartCards.filter((c) => {
-    if (skillFilter !== 'all' && c.skill !== skillFilter) return false;
+    if (skillFilter === 'rw-p34') {
+      if (c.tag !== 'R&W Part 3' && c.tag !== 'R&W Part 4') return false;
+    } else if (skillFilter === 'vocab-grammar') {
+      if (c.exam.worldId !== 'vocabulary' && c.exam.worldId !== 'movers') return false;
+    } else if (skillFilter !== 'all' && c.skill !== skillFilter) {
+      return false;
+    }
     if (query.trim()) {
       const q = query.toLowerCase();
       return (
         c.title.toLowerCase().includes(q) ||
         c.tag.toLowerCase().includes(q) ||
-        c.exam.titleVi.toLowerCase().includes(q)
+        c.exam.titleVi.toLowerCase().includes(q) ||
+        (c.exam.badgeTag || '').toLowerCase().includes(q)
       );
     }
     return true;
@@ -69,7 +97,7 @@ export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
   };
 
   return (
-    <main className="max-w-6xl mx-auto px-4 pt-4 pb-44 space-y-6">
+    <main className="max-w-6xl mx-auto px-4 pt-4 pb-16 space-y-6">
       <div className="glass-panel rounded-[26px] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-emerald-300 mb-1.5">
@@ -79,10 +107,10 @@ export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
           <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white">
             {isVi ? 'Chọn đúng từng Part muốn ôn' : 'Practice Any Single Flyers Part'}
           </h1>
-          <p className="text-sm text-slate-300 mt-1">
+          <p className="text-sm text-slate-300 mt-1 tabular-nums">
             {isVi
-              ? 'Chỉ cần 3–5 phút mỗi phần để củng cố đúng chỗ bé hay sai nhất.'
-              : 'Short 3–5 minute focused sessions tailored to Cambridge A2 Flyers.'}
+              ? `Ngân hàng chuẩn Cambridge (Fun for Flyers, Storyfun, Kid’s Box, Get Ready): ${ALL_EXAMS.length} phòng thi · ${allPartCards.length} phần luyện · ${totalUniqueQuestions} câu hỏi độc lập.`
+              : `${ALL_EXAMS.length} exams · ${allPartCards.length} practice parts · ${totalUniqueQuestions} unique questions aligned with official A2 Flyers coursebooks.`}
           </p>
         </div>
 
@@ -97,6 +125,41 @@ export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
           />
         </div>
       </div>
+
+      {/* Full 3-Paper Exam Day Simulator Banner */}
+      <section className="glass-panel rounded-[24px] p-5 border border-sky-400/35 bg-gradient-to-r from-[#0F2342]/90 via-[#131F3D]/90 to-[#1A1638]/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div className="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-300/40 text-amber-300 flex items-center justify-center shrink-0">
+            <Trophy className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-xs font-black uppercase tracking-wider text-sky-300">
+              {isVi ? 'Thi thử trọn gói chuẩn Cambridge' : 'Official-Style Simulation'}
+            </p>
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-white mt-0.5">
+              {isVi
+                ? 'Mô phỏng Ngày Thi Thật 3 Môn Liên Tiếp (15 Khiên)'
+                : 'Full 3-Paper Exam Day Simulator (15 Shields)'}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
+              {isVi
+                ? 'Nghe (25 câu) → nghỉ ngắn → Đọc & Viết (44 câu) → nghỉ ngắn → Nói (4 phần) kèm Bảng điểm 15 Khiên in A4.'
+                : 'Listening → Reading & Writing → Speaking with a printable 15-Shield Statement of Results.'}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            sfx.click(state.profile.soundEnabled);
+            onOpenExamDay();
+          }}
+          className="shrink-0 btn-3d btn-3d-gold px-5 py-2.5 rounded-xl font-display font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <Play className="w-4 h-4 fill-current" />
+          {isVi ? 'Vào thi 3 môn' : 'Start Exam Day'}
+        </button>
+      </section>
 
       {/* Automatic "Sai Đâu Luyện Đó" Mistake Review Card */}
       <section className="glass-panel rounded-[24px] p-5 border border-amber-400/35 bg-gradient-to-r from-[#1A1C3C]/90 via-[#151D3B]/90 to-[#111A33]/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -163,13 +226,50 @@ export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
         </button>
       </section>
 
+      {/* Core Cambridge A2 Flyers Grammar Lab Banner */}
+      <section className="glass-panel rounded-[24px] p-5 border border-emerald-400/35 bg-gradient-to-r from-[#0C2629]/90 via-[#111E39]/90 to-[#141A35]/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-300/40 text-emerald-300 flex items-center justify-center shrink-0">
+            <BookOpenCheck className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-xs font-black uppercase tracking-wider text-emerald-300">
+              {isVi ? 'Ngữ pháp trọng tâm • 6 dạng bài' : 'Core A2 Grammar • 6 Modes'}
+            </p>
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-white mt-0.5">
+              {isVi
+                ? `Ngân Hàng Ngữ Pháp Cambridge Flyers (${TOTAL_GRAMMAR_EXERCISES} câu)`
+                : `Cambridge Flyers Grammar Lab (${TOTAL_GRAMMAR_EXERCISES} items)`}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
+              {isVi
+                ? 'Điền từ & giới từ, chia động từ bất quy tắc – các thì A2, ghép cấu trúc câu, đại từ quan hệ, so sánh – modals và câu hỏi đuôi.'
+                : 'Gap-fill, prepositions, verb tenses, sentence structure builder, relatives, comparatives, modals, and Flyers Part 4 drills.'}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            sfx.click(state.profile.soundEnabled);
+            onOpenGrammar();
+          }}
+          className="shrink-0 btn-3d btn-3d-mint px-5 py-2.5 rounded-xl font-display font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <Play className="w-4 h-4 fill-current" />
+          {isVi ? 'Luyện Ngữ pháp' : 'Open Grammar'}
+        </button>
+      </section>
+
       {/* Filter buttons */}
       <div className="flex flex-wrap gap-2">
         {[
           { id: 'all', label: isVi ? `Tất cả (${allPartCards.length})` : `All (${allPartCards.length})` },
           { id: 'listening', label: 'Listening' },
           { id: 'reading-writing', label: 'Reading & Writing' },
+          { id: 'rw-p34', label: isVi ? 'R&W Part 3 & 4' : 'R&W Part 3 & 4' },
           { id: 'speaking', label: 'Speaking' },
+          { id: 'vocab-grammar', label: isVi ? 'Từ vựng & Ngữ pháp' : 'Vocab & Grammar' },
         ].map((f) => (
           <button
             key={f.id}
@@ -212,6 +312,11 @@ export const PracticeHubPage: React.FC<PracticeHubPageProps> = ({
                 <p className="text-xs text-slate-400 font-semibold">
                   {isVi ? card.exam.titleVi : card.exam.title}
                 </p>
+                {card.exam.badgeTag && (
+                  <p className="text-[11px] font-bold text-amber-300/90 uppercase tracking-wide">
+                    {card.exam.badgeTag}
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center gap-2 pt-1">

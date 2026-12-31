@@ -4,6 +4,9 @@ import { RW_EXAMS } from './exams-rw';
 import { SPEAKING_EXAMS } from './exams-speaking';
 import { EXPANSION_EXAMS } from './exams-expansion';
 import { LATEST_2025_EXAMS } from './exams-2025';
+import { CURRICULUM_VOCAB_AND_GRAMMAR_EXAMS } from './exams-curriculum-listen-vocab';
+import { CURRICULUM_RW_AND_MOCK_EXAMS } from './exams-curriculum-rw';
+import { RW_P34_ADVANCED_EXAMS } from './exams-rw-p34-advanced';
 
 export const MOCK_AND_BONUS_EXAMS: Exam[] = [
   {
@@ -245,6 +248,9 @@ export const ALL_EXAMS: Exam[] = [
   ...MOCK_AND_BONUS_EXAMS,
   ...EXPANSION_EXAMS,
   ...LATEST_2025_EXAMS,
+  ...CURRICULUM_VOCAB_AND_GRAMMAR_EXAMS,
+  ...CURRICULUM_RW_AND_MOCK_EXAMS,
+  ...RW_P34_ADVANCED_EXAMS,
 ];
 
 export function getExamById(id: string): Exam | undefined {

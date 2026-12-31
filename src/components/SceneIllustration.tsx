@@ -524,12 +524,64 @@ const MiniOptionArt: React.FC<{ sceneKey: string }> = ({ sceneKey }) => {
   );
 };
 
+const CAMBRIDGE_SCENE_IMAGES: Record<string, { src: string; alt: string; caption?: string }> = {
+  'park-picnic': {
+    src: '/assets/scenes/park-picnic.jpg',
+    alt: 'Sunny Park school picnic illustration (Cambridge Flyers Listening Part 1)',
+    caption: 'Sunny Park — Listen carefully and match each person',
+  },
+  'zoo-map': {
+    src: '/assets/scenes/zoo-map.jpg',
+    alt: 'City Zoo panoramic map illustration (Cambridge Flyers Listening Part 1)',
+    caption: 'City Zoo — Listen carefully and match each person',
+  },
+  'harbour-town': {
+    src: '/assets/scenes/harbour-town.jpg',
+    alt: 'Harbour Town seaside illustration (Cambridge Flyers Listening Part 1)',
+    caption: 'Harbour Town — Listen carefully and match each person',
+  },
+  'comic-beach': {
+    src: '/assets/scenes/comic-beach.jpg',
+    alt: 'Three-panel beach sandcastle comic story (Cambridge Flyers Part 7 / Speaking Part 3)',
+    caption: 'Picture 1 → Picture 2 → Picture 3',
+  },
+  'comic-puppy': {
+    src: '/assets/scenes/comic-puppy.jpg',
+    alt: 'Three-panel lost puppy comic story (Cambridge Flyers Part 7 / Speaking Part 3)',
+    caption: 'Picture 1 → Picture 2 → Picture 3',
+  },
+  'comic-camping': {
+    src: '/assets/scenes/comic-camping.jpg',
+    alt: 'Three-panel camping trip comic story (Cambridge Flyers Part 7 / Speaking Part 3)',
+    caption: 'Picture 1 → Picture 2 → Picture 3',
+  },
+};
+
 export const SceneIllustration: React.FC<SceneProps> = ({
   sceneKey,
   colourMap = {},
   onSelectObject,
   selectedObjectId,
 }) => {
+  const illustrated = CAMBRIDGE_SCENE_IMAGES[sceneKey];
+  if (illustrated) {
+    return (
+      <figure className="w-full rounded-2xl overflow-hidden border-2 border-amber-200/80 bg-[#FDFBF5] shadow-md">
+        <img
+          src={illustrated.src}
+          alt={illustrated.alt}
+          className="block w-full h-auto object-cover"
+          loading="eager"
+        />
+        {illustrated.caption && (
+          <figcaption className="px-3 py-1.5 text-[11px] font-bold text-slate-600 text-center bg-[#F8F3E6] border-t border-amber-200/60">
+            {illustrated.caption}
+          </figcaption>
+        )}
+      </figure>
+    );
+  }
+
   /* ---------------- 1. LISTENING PART 5: SPACE LAB COLOURING ---------------- */
   if (sceneKey === 'colour-lab') {
     const fillFor = (id: string, fallback = '#F8FAFC') =>

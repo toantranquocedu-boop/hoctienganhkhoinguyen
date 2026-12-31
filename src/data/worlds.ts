@@ -59,7 +59,7 @@ export const WORLDS: WorldConfig[] = [
     descriptionEn: 'Topic vocabulary quizzes and mini-challenges tailored for A2 Flyers.',
     accentColor: '#34D399',
     glowColor: 'rgba(52, 211, 153, 0.55)',
-    badgeText: '150+ TỪ',
+    badgeText: '450+ TỪ',
   },
   {
     id: 'movers',

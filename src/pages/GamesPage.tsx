@@ -33,6 +33,73 @@ function shuffle<T>(arr: T[]): T[] {
   return copy;
 }
 
+export type GameDifficulty = 'easy' | 'medium' | 'hard';
+
+const DIFFICULTY_META: Record<
+  GameDifficulty,
+  {
+    labelVi: string;
+    labelEn: string;
+    coinMult: number;
+    whackTime: number;
+    whackChoices: number;
+    spellCount: number;
+    rainLives: number;
+    rainBaseMs: number;
+    memoryPairs: number;
+    descVi: string;
+  }
+> = {
+  easy: {
+    labelVi: 'Dễ',
+    labelEn: 'Easy',
+    coinMult: 1,
+    whackTime: 60,
+    whackChoices: 4,
+    spellCount: 6,
+    rainLives: 4,
+    rainBaseMs: 7600,
+    memoryPairs: 4,
+    descVi: 'Từ ngắn, thêm thời gian & tim',
+  },
+  medium: {
+    labelVi: 'Vừa',
+    labelEn: 'Medium',
+    coinMult: 1.25,
+    whackTime: 45,
+    whackChoices: 6,
+    spellCount: 8,
+    rainLives: 3,
+    rainBaseMs: 6200,
+    memoryPairs: 6,
+    descVi: 'Chuẩn Flyers A2 · Xu x1.25',
+  },
+  hard: {
+    labelVi: 'Khó',
+    labelEn: 'Hard',
+    coinMult: 1.6,
+    whackTime: 30,
+    whackChoices: 6,
+    spellCount: 10,
+    rainLives: 2,
+    rainBaseMs: 4600,
+    memoryPairs: 8,
+    descVi: 'Từ khó, tốc độ nhanh · Xu x1.6',
+  },
+};
+
+function filterWordsByDifficulty(words: VocabItem[], diff: GameDifficulty): VocabItem[] {
+  if (diff === 'easy') {
+    const easy = words.filter((w) => w.level === 'A1' || w.word.length <= 6);
+    return easy.length >= 16 ? easy : words;
+  }
+  if (diff === 'hard') {
+    const hard = words.filter((w) => w.level === 'A2' && w.word.length >= 6);
+    return hard.length >= 16 ? hard : words;
+  }
+  return words;
+}
+
 export const GamesPage: React.FC<GamesPageProps> = ({
   state,
   initialGame,
@@ -40,7 +107,10 @@ export const GamesPage: React.FC<GamesPageProps> = ({
 }) => {
   const isVi = state.profile.language === 'vi';
   const [activeGame, setActiveGame] = useState<GameId | null>(initialGame || null);
+  const [difficulty, setDifficulty] = useState<GameDifficulty>('medium');
   const allWords = useMemo(() => [...state.customVocab, ...FLYERS_VOCAB], [state.customVocab]);
+  const playWords = useMemo(() => filterWordsByDifficulty(allWords, difficulty), [allWords, difficulty]);
+  const diffCfg = DIFFICULTY_META[difficulty];
 
   if (!activeGame) {
     const games: {
@@ -119,18 +189,55 @@ export const GamesPage: React.FC<GamesPageProps> = ({
 
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-28 space-y-6">
-        <div className="border-b border-white/10 pb-5 space-y-1.5">
-          <p className="text-xs font-bold text-amber-300 tracking-wide">
-            {isVi ? 'Trạm trò chơi từ vựng A2 Flyers' : 'Flyers Vocabulary Arcade'}
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white">
-            {isVi ? 'Học Từ Vựng Qua Mini-Game' : 'Play & Master Vocabulary'}
-          </h1>
-          <p className="text-sm text-slate-300 max-w-2xl">
-            {isVi
-              ? '7 trò chơi luyện phản xạ từ vựng sử dụng kho 150+ từ chuẩn Cambridge A2 Flyers và cộng Xu sau mỗi ván.'
-              : '7 vocabulary games built on 150+ real Cambridge A2 Flyers words with Coin rewards.'}
-          </p>
+        <div className="border-b border-white/10 pb-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold text-amber-300 tracking-wide">
+              {isVi ? 'Trạm trò chơi từ vựng A2 Flyers' : 'Flyers Vocabulary Arcade'}
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white">
+              {isVi ? 'Học Từ Vựng Qua Mini-Game' : 'Play & Master Vocabulary'}
+            </h1>
+            <p className="text-sm text-slate-300 max-w-2xl">
+              {isVi
+                ? `7 trò chơi luyện phản xạ từ vựng sử dụng kho ${allWords.length} từ chuẩn Cambridge A2 Flyers và cộng Xu sau mỗi ván.`
+                : `7 vocabulary games built on ${allWords.length} real Cambridge A2 Flyers words with Coin rewards.`}
+            </p>
+          </div>
+
+          <div className="shrink-0 space-y-1.5">
+            <p className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wide">
+              {isVi ? 'Chọn cấp độ chơi' : 'Difficulty'}
+            </p>
+            <div className="inline-flex p-1 rounded-2xl bg-white/6 border border-white/10 gap-1">
+              {(['easy', 'medium', 'hard'] as GameDifficulty[]).map((d) => {
+                const active = difficulty === d;
+                const tone =
+                  d === 'easy'
+                    ? 'bg-emerald-400 text-emerald-950'
+                    : d === 'medium'
+                    ? 'bg-amber-400 text-amber-950'
+                    : 'bg-rose-400 text-rose-950';
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => {
+                      sfx.click(state.profile.soundEnabled);
+                      setDifficulty(d);
+                    }}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap ${
+                      active ? tone : 'text-slate-300 hover:text-white hover:bg-white/8'
+                    }`}
+                  >
+                    {isVi ? DIFFICULTY_META[d].labelVi : DIFFICULTY_META[d].labelEn}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] font-semibold text-sky-200/85">
+              {diffCfg.descVi} ({playWords.length} {isVi ? 'từ' : 'words'})
+            </p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -172,72 +279,109 @@ export const GamesPage: React.FC<GamesPageProps> = ({
   }
 
   return (
-    <main className="max-w-3xl mx-auto px-4 pt-4 pb-44">
-      <button
-        type="button"
-        onClick={() => {
-          sfx.click(state.profile.soundEnabled);
-          setActiveGame(null);
-        }}
-        className="glass-pill px-4 py-2 rounded-full text-sm font-extrabold flex items-center gap-1.5 mb-4 cursor-pointer"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        {isVi ? 'Chọn trò khác' : 'All Games'}
-      </button>
+    <main className="max-w-3xl mx-auto px-4 pt-4 pb-16">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <button
+          type="button"
+          onClick={() => {
+            sfx.click(state.profile.soundEnabled);
+            setActiveGame(null);
+          }}
+          className="glass-pill px-4 py-2 rounded-full text-sm font-extrabold flex items-center gap-1.5 cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          {isVi ? 'Chọn trò khác' : 'All Games'}
+        </button>
+
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white/6 border border-white/10">
+          {(['easy', 'medium', 'hard'] as GameDifficulty[]).map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => {
+                sfx.click(state.profile.soundEnabled);
+                setDifficulty(d);
+              }}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition-colors ${
+                difficulty === d
+                  ? d === 'easy'
+                    ? 'bg-emerald-400 text-emerald-950'
+                    : d === 'medium'
+                    ? 'bg-amber-400 text-amber-950'
+                    : 'bg-rose-400 text-rose-950'
+                  : 'text-slate-300 hover:bg-white/10'
+              }`}
+            >
+              {isVi ? DIFFICULTY_META[d].labelVi : DIFFICULTY_META[d].labelEn}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {activeGame === 'whack' && (
         <WhackGame
-          words={allWords}
+          key={`whack-${difficulty}`}
+          words={playWords}
+          difficulty={difficulty}
           soundEnabled={state.profile.soundEnabled}
           audioRate={state.profile.audioRate}
-          onFinish={(score, coins) => onFinishGame('whack', score, coins)}
+          onFinish={(score, coins) => onFinishGame('whack', score, Math.round(coins * diffCfg.coinMult))}
         />
       )}
       {activeGame === 'spelling' && (
         <SpellingGame
-          words={allWords}
+          key={`spelling-${difficulty}`}
+          words={playWords}
+          difficulty={difficulty}
           soundEnabled={state.profile.soundEnabled}
           audioRate={state.profile.audioRate}
-          onFinish={(score, coins) => onFinishGame('spelling', score, coins)}
+          onFinish={(score, coins) => onFinishGame('spelling', score, Math.round(coins * diffCfg.coinMult))}
         />
       )}
       {activeGame === 'rain' && (
         <WordRainGame
-          words={allWords}
+          key={`rain-${difficulty}`}
+          words={playWords}
+          difficulty={difficulty}
           soundEnabled={state.profile.soundEnabled}
           audioRate={state.profile.audioRate}
-          onFinish={(score, coins) => onFinishGame('rain', score, coins)}
+          onFinish={(score, coins) => onFinishGame('rain', score, Math.round(coins * diffCfg.coinMult))}
         />
       )}
       {activeGame === 'memory' && (
         <MemoryGame
-          words={allWords}
+          key={`memory-${difficulty}`}
+          words={playWords}
+          difficulty={difficulty}
           soundEnabled={state.profile.soundEnabled}
           audioRate={state.profile.audioRate}
-          onFinish={(score, coins) => onFinishGame('memory', score, coins)}
+          onFinish={(score, coins) => onFinishGame('memory', score, Math.round(coins * diffCfg.coinMult))}
         />
       )}
       {activeGame === 'wordhunt' && (
         <WordHuntGame
-          words={allWords}
+          key={`hunt-${difficulty}`}
+          words={playWords}
           soundEnabled={state.profile.soundEnabled}
           audioRate={state.profile.audioRate}
-          onFinish={(score, coins) => onFinishGame('wordhunt', score, coins)}
+          onFinish={(score, coins) => onFinishGame('wordhunt', score, Math.round(coins * diffCfg.coinMult))}
         />
       )}
       {activeGame === 'crossword' && (
         <CrosswordGame
+          key={`cross-${difficulty}`}
           soundEnabled={state.profile.soundEnabled}
           audioRate={state.profile.audioRate}
-          onFinish={(score, coins) => onFinishGame('crossword', score, coins)}
+          onFinish={(score, coins) => onFinishGame('crossword', score, Math.round(coins * diffCfg.coinMult))}
         />
       )}
       {activeGame === 'puzzleflip' && (
         <PuzzleFlipGame
-          words={allWords}
+          key={`flip-${difficulty}`}
+          words={playWords}
           soundEnabled={state.profile.soundEnabled}
           audioRate={state.profile.audioRate}
-          onFinish={(score, coins) => onFinishGame('puzzleflip', score, coins)}
+          onFinish={(score, coins) => onFinishGame('puzzleflip', score, Math.round(coins * diffCfg.coinMult))}
         />
       )}
     </main>
@@ -247,11 +391,13 @@ export const GamesPage: React.FC<GamesPageProps> = ({
 /* ---------------- 1. WHACK-A-WORD ---------------- */
 const WhackGame: React.FC<{
   words: VocabItem[];
+  difficulty: GameDifficulty;
   soundEnabled: boolean;
   audioRate: number;
   onFinish: (score: number, coins: number) => void;
-}> = ({ words, soundEnabled, audioRate, onFinish }) => {
-  const [timeLeft, setTimeLeft] = useState(45);
+}> = ({ words, difficulty, soundEnabled, audioRate, onFinish }) => {
+  const cfg = DIFFICULTY_META[difficulty];
+  const [timeLeft, setTimeLeft] = useState(cfg.whackTime);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [target, setTarget] = useState<VocabItem>(() => words[0]);
@@ -261,7 +407,7 @@ const WhackGame: React.FC<{
   const reportedRef = useRef(false);
 
   const nextRound = () => {
-    const picked = shuffle(words).slice(0, 6);
+    const picked = shuffle(words).slice(0, cfg.whackChoices);
     const chosenTarget = picked[Math.floor(Math.random() * picked.length)];
     setTarget(chosenTarget);
     setChoices(picked);
@@ -325,7 +471,7 @@ const WhackGame: React.FC<{
           reportedRef.current = false;
           setScore(0);
           setCombo(0);
-          setTimeLeft(45);
+          setTimeLeft(cfg.whackTime);
           setDone(false);
           nextRound();
         }}
@@ -369,11 +515,13 @@ const WhackGame: React.FC<{
 /* ---------------- 2. SPELLING BEE ---------------- */
 const SpellingGame: React.FC<{
   words: VocabItem[];
+  difficulty: GameDifficulty;
   soundEnabled: boolean;
   audioRate: number;
   onFinish: (score: number, coins: number) => void;
-}> = ({ words, soundEnabled, audioRate, onFinish }) => {
-  const [deck] = useState<VocabItem[]>(() => shuffle(words).slice(0, 8));
+}> = ({ words, difficulty, soundEnabled, audioRate, onFinish }) => {
+  const cfg = DIFFICULTY_META[difficulty];
+  const [deck] = useState<VocabItem[]>(() => shuffle(words).slice(0, cfg.spellCount));
   const [idx, setIdx] = useState(0);
   const [input, setInput] = useState('');
   const [score, setScore] = useState(0);
@@ -509,13 +657,15 @@ const SpellingGame: React.FC<{
 /* ---------------- 3. WORD RAIN ---------------- */
 const WordRainGame: React.FC<{
   words: VocabItem[];
+  difficulty: GameDifficulty;
   soundEnabled: boolean;
   audioRate: number;
   onFinish: (score: number, coins: number) => void;
-}> = ({ words, soundEnabled, audioRate, onFinish }) => {
+}> = ({ words, difficulty, soundEnabled, audioRate, onFinish }) => {
+  const cfg = DIFFICULTY_META[difficulty];
   const [roundKey, setRoundKey] = useState(0);
   const [score, setScore] = useState(0);
-  const [lives, setLives] = useState(3);
+  const [lives, setLives] = useState(cfg.rainLives);
   const [done, setDone] = useState(false);
   const reportedRef = useRef(false);
 
@@ -538,9 +688,9 @@ const WordRainGame: React.FC<{
         setRoundKey((k) => k + 1);
         return l - 1;
       });
-    }, Math.max(3800, 6200 - score * 18));
+    }, Math.max(3000, cfg.rainBaseMs - score * 18));
     return () => clearTimeout(timeout);
-  }, [roundKey, done, score, soundEnabled]);
+  }, [roundKey, done, score, soundEnabled, cfg.rainBaseMs]);
 
   useEffect(() => {
     if (done && !reportedRef.current) {
@@ -559,7 +709,7 @@ const WordRainGame: React.FC<{
         onReplay={() => {
           reportedRef.current = false;
           setScore(0);
-          setLives(3);
+          setLives(cfg.rainLives);
           setDone(false);
           setRoundKey((k) => k + 1);
         }}
@@ -571,7 +721,7 @@ const WordRainGame: React.FC<{
     <div className="glass-panel rounded-[28px] p-5 space-y-4">
       <div className="flex items-center justify-between text-sm font-black">
         <span className="flex items-center gap-1 text-rose-400">
-          {Array.from({ length: 3 }).map((_, i) => (
+          {Array.from({ length: cfg.rainLives }).map((_, i) => (
             <Heart key={i} className={`w-5 h-5 ${i < lives ? 'fill-rose-500 text-rose-500' : 'text-white/20'}`} />
           ))}
         </span>
@@ -610,7 +760,7 @@ const WordRainGame: React.FC<{
               }}
               className="py-2.5 px-1.5 rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 text-white font-display font-extrabold text-xs sm:text-sm shadow-lg border-2 border-sky-200 cursor-pointer hover:scale-105 truncate"
               style={{
-                animation: `rainFall ${Math.max(3.8, 6.2 - score * 0.018)}s linear forwards`,
+                animation: `rainFall ${Math.max(3.0, cfg.rainBaseMs / 1000 - score * 0.018)}s linear forwards`,
                 animationDelay: `${i * 0.12}s`,
               }}
             >
@@ -626,12 +776,15 @@ const WordRainGame: React.FC<{
 /* ---------------- 4. MEMORY MATCH ---------------- */
 const MemoryGame: React.FC<{
   words: VocabItem[];
+  difficulty: GameDifficulty;
   soundEnabled: boolean;
   audioRate: number;
   onFinish: (score: number, coins: number) => void;
-}> = ({ words, soundEnabled, audioRate, onFinish }) => {
+}> = ({ words, difficulty, soundEnabled, audioRate, onFinish }) => {
+  const cfg = DIFFICULTY_META[difficulty];
+  const pairCount = cfg.memoryPairs;
   const buildDeck = () => {
-    const picked = shuffle(words).slice(0, 6);
+    const picked = shuffle(words).slice(0, pairCount);
     const cards = picked.flatMap((w) => [
       { key: `${w.id}-en`, pairId: w.id, text: w.word, isEn: true },
       { key: `${w.id}-vi`, pairId: w.id, text: `${w.emoji} ${w.meaningVi}`, isEn: false },
@@ -665,8 +818,8 @@ const MemoryGame: React.FC<{
         const nextMatched = [...matched, c1.pairId];
         setMatched(nextMatched);
         setFlipped([]);
-        if (nextMatched.length === 6) {
-          const finalScore = Math.max(40, 160 - (moves + 1) * 6);
+        if (nextMatched.length === pairCount) {
+          const finalScore = Math.max(40, pairCount * 28 - (moves + 1) * 6);
           setDone(true);
           sfx.fanfare(soundEnabled);
           onFinish(finalScore, Math.max(20, Math.round(finalScore / 3)));
@@ -678,7 +831,7 @@ const MemoryGame: React.FC<{
   };
 
   if (done) {
-    const score = Math.max(40, 160 - moves * 6);
+    const score = Math.max(40, pairCount * 28 - moves * 6);
     return (
       <GameOverCard
         title="Xuất sắc! Hoàn thành Lật Mảnh Ghép"
@@ -698,7 +851,7 @@ const MemoryGame: React.FC<{
   return (
     <div className="glass-panel rounded-[28px] p-5 space-y-4">
       <div className="flex items-center justify-between text-sm font-black">
-        <span className="text-emerald-300">Đã ghép: {matched.length}/6 cặp</span>
+        <span className="text-emerald-300">Đã ghép: {matched.length}/{pairCount} cặp</span>
         <span className="text-amber-300">Lượt lật: {moves}</span>
       </div>
       <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">

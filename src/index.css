@@ -321,3 +321,41 @@ select:focus-visible {
     transition: none !important;
   }
 }
+
+/* Crisp A4 white-paper printing for Certificate & Result Report */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  header,
+  nav,
+  canvas,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  .print-certificate {
+    display: block !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}

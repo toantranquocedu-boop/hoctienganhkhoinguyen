@@ -1,4 +1,6 @@
 import type { VocabItem, VocabTopic } from '../types';
+import { VOCAB_EXPANSION } from './vocabulary-expansion';
+import { VOCAB_EXPANSION_2 } from './vocabulary-expansion-2';
 
 export const VOCAB_TOPICS: { id: VocabTopic; labelVi: string; labelEn: string; emoji: string; color: string }[] = [
   { id: 'space', labelVi: 'Vũ trụ & Khoa học', labelEn: 'Space & Science', emoji: '🚀', color: '#8B5CF6' },
@@ -202,4 +204,6 @@ export const FLYERS_VOCAB: VocabItem[] = [
   { id: 'v-remember', word: 'remember', ipa: '/rɪˈmembə/', meaningVi: 'nhớ', pos: 'verb', topic: 'grammar', example: 'Remember to bring your passport.', exampleVi: 'Nhớ mang theo hộ chiếu nhé.', emoji: '🧠', level: 'A2' },
   { id: 'v-during', word: 'during', ipa: '/ˈdjʊərɪŋ/', meaningVi: 'trong suốt (lúc)', pos: 'prep', topic: 'grammar', example: 'It rained during our camping trip.', exampleVi: 'Trời mưa trong suốt chuyến cắm trại.', emoji: '⏳', level: 'A2' },
   { id: 'v-until', word: 'until', ipa: '/ənˈtɪl/', meaningVi: 'cho đến khi', pos: 'prep', topic: 'grammar', example: 'Wait here until the rain stops.', exampleVi: 'Chờ ở đây cho đến khi tạnh mưa nhé.', emoji: '🛑', level: 'A2' },
+  ...VOCAB_EXPANSION,
+  ...VOCAB_EXPANSION_2,
 ];

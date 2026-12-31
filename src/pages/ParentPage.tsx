@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
+  Award,
   BookOpen,
   CheckCircle2,
   Download,
   Lock,
+  Printer,
   RotateCcw,
   Shield,
   Target,
@@ -14,8 +16,12 @@ import {
 } from 'lucide-react';
 import type { AppRoute, AppState } from '../types';
 import { ALL_EXAMS } from '../data/exams-mock';
+import { BADGE_DEFS } from '../data/badges';
+import { STUDY_PLAN_30 } from '../data/studyPlan';
+import { FLYERS_VOCAB } from '../data/vocabulary';
 import {
   exportStateJson,
+  getDueVocabIds,
   getSkillStats,
   importStateJson,
 } from '../utils/storage';
@@ -54,6 +60,28 @@ export const ParentPage: React.FC<ParentPageProps> = ({
   const avgPct = state.attempts.length
     ? Math.round(state.attempts.reduce((s, a) => s + a.percentage, 0) / state.attempts.length)
     : 0;
+
+  const [nowMs] = useState(() => Date.now());
+  const sevenDaysAgoMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+  const weeklyAttempts = state.attempts.filter((a) => new Date(a.createdAt).getTime() >= sevenDaysAgoMs);
+  const weeklyAvgPct = weeklyAttempts.length
+    ? Math.round(weeklyAttempts.reduce((s, a) => s + a.percentage, 0) / weeklyAttempts.length)
+    : 0;
+  const weeklyShields = weeklyAttempts.reduce((s, a) => s + a.shields, 0);
+  const weeklyMinutes = Math.round(weeklyAttempts.reduce((s, a) => s + a.durationSeconds, 0) / 60);
+  const dueVocabCount = getDueVocabIds(
+    FLYERS_VOCAB.map((v) => v.id),
+    state.savedVocabIds,
+    state.vocabReview
+  ).length;
+  const completedPlanCount = state.completedPlanDays?.length || 0;
+  const badgeStates = BADGE_DEFS.map((badge) => ({
+    ...badge,
+    isUnlocked: badge.unlocked(state),
+  }));
+  const unlockedBadgeCount = badgeStates.filter((b) => b.isUnlocked).length;
+  const weekStartStr = new Date(sevenDaysAgoMs).toLocaleDateString('vi-VN');
+  const todayStr = new Date(nowMs).toLocaleDateString('vi-VN');
 
   if (!unlocked) {
     return (
@@ -121,9 +149,9 @@ export const ParentPage: React.FC<ParentPageProps> = ({
   ];
 
   return (
-    <main className="max-w-6xl mx-auto px-4 pt-4 pb-44 space-y-6">
+    <main className="max-w-6xl mx-auto px-4 pt-4 pb-16 space-y-6">
       {/* Header */}
-      <section className="glass-panel rounded-[28px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="glass-panel rounded-[28px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-violet-500/30 border border-violet-300/40 flex items-center justify-center">
             <UserCheck className="w-6 h-6 text-sky-300" />
@@ -139,7 +167,15 @@ export const ParentPage: React.FC<ParentPageProps> = ({
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="btn-3d btn-3d-gold px-4 py-2 rounded-full text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+            {isVi ? 'In báo cáo tuần (A4)' : 'Print Weekly Report'}
+          </button>
           <button
             type="button"
             onClick={handleExport}
@@ -154,10 +190,10 @@ export const ParentPage: React.FC<ParentPageProps> = ({
         </div>
       </section>
 
-      {importMsg && <p className="text-sm font-bold text-emerald-300 px-2">{importMsg}</p>}
+      {importMsg && <p className="text-sm font-bold text-emerald-300 px-2 print:hidden">{importMsg}</p>}
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 print:hidden">
         {[
           { label: 'Bài đã hoàn thành', value: state.attempts.length, Icon: CheckCircle2, color: 'text-emerald-300' },
           { label: 'Điểm trung bình', value: `${avgPct}%`, Icon: Target, color: 'text-sky-300' },
@@ -176,7 +212,7 @@ export const ParentPage: React.FC<ParentPageProps> = ({
       </div>
 
       {/* Skill Mastery + Weak Part Recommendation */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 print:hidden">
         <section className="glass-panel rounded-3xl p-5 space-y-4">
           <h2 className="font-display text-xl font-extrabold text-white">Tiến độ theo từng kỹ năng</h2>
           {skillCards.map((sc) => {
@@ -247,8 +283,51 @@ export const ParentPage: React.FC<ParentPageProps> = ({
         </section>
       </div>
 
+      {/* Badge Room (Phòng Huy Hiệu) */}
+      <section className="glass-panel rounded-3xl p-5 sm:p-6 space-y-4 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xl font-extrabold text-white flex items-center gap-2">
+            <Award className="w-5 h-5 text-amber-300" />
+            {isVi ? 'Phòng Huy Hiệu Thành Tích' : 'Achievement Badge Room'}
+          </h2>
+          <span className="text-xs font-extrabold text-amber-300 tabular-nums">
+            {unlockedBadgeCount}/{BADGE_DEFS.length} {isVi ? 'đã mở khóa' : 'unlocked'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {badgeStates.map((badge) => (
+            <div
+              key={badge.id}
+              className={`rounded-2xl p-3.5 border text-center flex flex-col items-center gap-1.5 transition-all ${
+                badge.isUnlocked
+                  ? 'bg-gradient-to-b from-amber-400/20 to-emerald-500/10 border-amber-300/45 shadow-lg shadow-amber-500/10'
+                  : 'bg-white/[0.03] border-white/10 opacity-55 grayscale'
+              }`}
+            >
+              <span className="text-3xl leading-none" aria-hidden="true">
+                {badge.icon}
+              </span>
+              <p className="text-xs font-extrabold text-white leading-snug mt-1">
+                {isVi ? badge.titleVi : badge.titleEn}
+              </p>
+              <p className="text-[11px] text-slate-300/85 leading-snug">
+                {badge.descVi}
+              </p>
+              <span
+                className={`mt-auto pt-1 text-[10px] font-black uppercase tracking-wider ${
+                  badge.isUnlocked ? 'text-emerald-300' : 'text-slate-400'
+                }`}
+              >
+                {badge.isUnlocked ? (isVi ? 'Đã đạt' : 'Unlocked') : (isVi ? 'Chưa mở' : 'Locked')}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Attempt History */}
-      <section className="glass-panel rounded-3xl p-5 space-y-3">
+      <section className="glass-panel rounded-3xl p-5 space-y-3 print:hidden">
         <h2 className="font-display text-xl font-extrabold text-white">Lịch sử làm bài gần đây</h2>
         {state.attempts.length === 0 ? (
           <p className="text-sm text-purple-200/75">Chưa có bài làm nào.</p>
@@ -300,7 +379,7 @@ export const ParentPage: React.FC<ParentPageProps> = ({
       </section>
 
       {/* Settings */}
-      <section className="glass-panel rounded-3xl p-5 space-y-4">
+      <section className="glass-panel rounded-3xl p-5 space-y-4 print:hidden">
         <h2 className="font-display text-xl font-extrabold text-white">Cài đặt học tập cho bé</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
           <label className="space-y-1">
@@ -382,6 +461,177 @@ export const ParentPage: React.FC<ParentPageProps> = ({
               <RotateCcw className="w-3.5 h-3.5" /> Đặt lại dữ liệu
             </button>
           )}
+        </div>
+      </section>
+
+      {/* Printable A4 Weekly Parent Progress Report */}
+      <section className="print-certificate hidden print:block bg-white text-slate-900 rounded-2xl p-8 border-2 border-slate-300 space-y-6">
+        <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4">
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-widest text-indigo-700">
+              Flyers Quest · Cambridge A2 Flyers
+            </p>
+            <h1 className="text-2xl font-black text-slate-900 mt-1">
+              BÁO CÁO TIẾN ĐỘ TUẦN CHO PHỤ HUYNH
+            </h1>
+            <p className="text-sm text-slate-600 mt-1">
+              Học sinh: <strong className="text-slate-900">{state.profile.childName}</strong> · Giai đoạn:{' '}
+              {weekStartStr} – {todayStr}
+            </p>
+          </div>
+          <div className="text-right text-xs text-slate-600">
+            <p className="font-bold text-slate-900">Ngày in: {todayStr}</p>
+            <p>Chuỗi học: {state.streakDays} ngày liên tiếp</p>
+            <p>Lộ trình 30 ngày: {completedPlanCount}/{STUDY_PLAN_30.length} ngày</p>
+          </div>
+        </div>
+
+        {/* Weekly KPI Summary */}
+        <div className="grid grid-cols-4 gap-3 text-center">
+          <div className="border border-slate-300 rounded-xl p-3">
+            <p className="text-2xl font-black text-slate-900">{weeklyAttempts.length}</p>
+            <p className="text-[11px] font-bold text-slate-600 uppercase mt-0.5">Bài làm 7 ngày</p>
+          </div>
+          <div className="border border-slate-300 rounded-xl p-3">
+            <p className="text-2xl font-black text-slate-900">{weeklyAvgPct}%</p>
+            <p className="text-[11px] font-bold text-slate-600 uppercase mt-0.5">Điểm TB tuần</p>
+          </div>
+          <div className="border border-slate-300 rounded-xl p-3">
+            <p className="text-2xl font-black text-amber-700">{weeklyShields}</p>
+            <p className="text-[11px] font-bold text-slate-600 uppercase mt-0.5">Khiên tuần này</p>
+          </div>
+          <div className="border border-slate-300 rounded-xl p-3">
+            <p className="text-2xl font-black text-emerald-700">{weeklyMinutes} phút</p>
+            <p className="text-[11px] font-bold text-slate-600 uppercase mt-0.5">Thời gian luyện</p>
+          </div>
+        </div>
+
+        {/* Vocab & Skill Mastery */}
+        <div className="grid grid-cols-2 gap-5">
+          <div>
+            <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-2">
+              Năng lực theo kỹ năng (Tích lũy)
+            </h2>
+            <table className="w-full text-xs border border-slate-300">
+              <thead className="bg-slate-100">
+                <tr>
+                  <th className="text-left p-2 border-b border-slate-300">Kỹ năng</th>
+                  <th className="text-right p-2 border-b border-slate-300">Kết quả</th>
+                  <th className="text-right p-2 border-b border-slate-300">Tỷ lệ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {skillCards.map((sc) => {
+                  const b = buckets[sc.key];
+                  const pct = b.total > 0 ? Math.round((b.score / b.total) * 100) : 0;
+                  return (
+                    <tr key={sc.key} className="border-b border-slate-200">
+                      <td className="p-2 font-bold">{sc.label}</td>
+                      <td className="p-2 text-right tabular-nums">
+                        {b.total > 0 ? `${b.score}/${b.total}` : '—'}
+                      </td>
+                      <td className="p-2 text-right font-black tabular-nums">
+                        {b.total > 0 ? `${pct}%` : 'Chưa luyện'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-2">
+              Từ vựng & Huy hiệu
+            </h2>
+            <div className="border border-slate-300 rounded-xl p-3 space-y-2 text-xs">
+              <p>
+                Từ vựng đã thuộc: <strong>{state.masteredVocabIds.length}/{FLYERS_VOCAB.length}</strong> từ
+              </p>
+              <p>
+                Từ cần ôn lại hôm nay (Leitner): <strong>{dueVocabCount}</strong> từ
+              </p>
+              <p>
+                Huy hiệu đã mở khóa: <strong>{unlockedBadgeCount}/{BADGE_DEFS.length}</strong>
+              </p>
+              {unlockedBadgeCount > 0 && (
+                <p className="text-slate-700">
+                  {badgeStates
+                    .filter((b) => b.isUnlocked)
+                    .map((b) => `${b.icon} ${b.titleVi}`)
+                    .join(' · ')}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Last 7 Days Attempt Log */}
+        <div>
+          <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-2">
+            Chi tiết bài làm trong 7 ngày gần nhất
+          </h2>
+          {weeklyAttempts.length === 0 ? (
+            <p className="text-xs text-slate-600 italic border border-slate-200 rounded-xl p-3">
+              Chưa có bài thi nào trong 7 ngày qua. Phụ huynh có thể cùng bé chọn 1 bài trong Lộ trình 15–20 phút/ngày.
+            </p>
+          ) : (
+            <table className="w-full text-xs border border-slate-300">
+              <thead className="bg-slate-100">
+                <tr>
+                  <th className="text-left p-2 border-b border-slate-300">Ngày</th>
+                  <th className="text-left p-2 border-b border-slate-300">Đề thi</th>
+                  <th className="text-right p-2 border-b border-slate-300">Điểm</th>
+                  <th className="text-right p-2 border-b border-slate-300">Khiên</th>
+                  <th className="text-right p-2 border-b border-slate-300">Thời gian</th>
+                </tr>
+              </thead>
+              <tbody>
+                {weeklyAttempts.slice(0, 15).map((a) => (
+                  <tr key={a.id} className="border-b border-slate-200">
+                    <td className="p-2 whitespace-nowrap">{new Date(a.createdAt).toLocaleDateString('vi-VN')}</td>
+                    <td className="p-2 font-bold">{a.examTitle}</td>
+                    <td className="p-2 text-right tabular-nums">
+                      {a.score}/{a.total} ({a.percentage}%)
+                    </td>
+                    <td className="p-2 text-right font-bold tabular-nums">{a.shields}/5</td>
+                    <td className="p-2 text-right tabular-nums">{formatTime(a.durationSeconds)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        {/* Weak Part Guidance */}
+        <div className="border border-amber-400 bg-amber-50 rounded-xl p-4">
+          <h2 className="text-xs font-black uppercase tracking-wider text-amber-900 mb-1.5">
+            Gợi ý trọng tâm ôn tập tuần tới
+          </h2>
+          {weakParts.length === 0 ? (
+            <p className="text-xs text-amber-900">
+              Khuyến khích bé hoàn thành ít nhất 3 bài ngắn mỗi tuần (15–20 phút/ngày) để hệ thống phân tích chính xác Part cần cải thiện.
+            </p>
+          ) : (
+            <ul className="list-disc pl-5 text-xs text-amber-950 space-y-1">
+              {weakParts.slice(0, 3).map((wp) => (
+                <li key={wp.tag}>
+                  <strong>{wp.tag}</strong> ({wp.pct}%): {wp.titleVi}
+                </li>
+              ))}
+            </ul>
+          )}
+          {unresolvedCount > 0 && (
+            <p className="text-xs text-amber-900 mt-2">
+              Hiện còn <strong>{unresolvedCount}</strong> câu hay sai cần ôn lại trong mục Sổ tay lỗi sai.
+            </p>
+          )}
+        </div>
+
+        {/* Footer Signature Row */}
+        <div className="pt-4 border-t border-slate-300 flex justify-between text-xs text-slate-600">
+          <span>Chữ ký phụ huynh: ________________________</span>
+          <span>Nhận xét / Khen thưởng tuần này: ________________________</span>
         </div>
       </section>
     </main>

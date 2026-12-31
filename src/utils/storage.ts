@@ -1,4 +1,12 @@
-import type { AppState, AttemptRecord, DailyProgress, GameId, VocabItem } from '../types';
+import type {
+  AppState,
+  AttemptRecord,
+  DailyProgress,
+  GameId,
+  VocabItem,
+  VocabReviewEntry,
+  VocabReviewRating,
+} from '../types';
 
 const STORAGE_KEY = 'flyers_quest_state_v1';
 
@@ -7,6 +15,15 @@ export function getTodayKey(): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function addDaysKey(days: number, fromDateKey?: string): string {
+  const base = fromDateKey ? new Date(`${fromDateKey}T00:00:00`) : new Date();
+  base.setDate(base.getDate() + days);
+  const y = base.getFullYear();
+  const m = String(base.getMonth() + 1).padStart(2, '0');
+  const day = String(base.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
 
@@ -52,6 +69,10 @@ export function getDefaultState(): AppState {
     attempts: [],
     savedVocabIds: ['v-astronaut', 'v-environment', 'v-timetable', 'v-passenger'],
     masteredVocabIds: [],
+    vocabReview: {},
+    completedPlanDays: [],
+    weeklyMissions: { weekKey: '', claimedIds: [] },
+    examDayHistory: [],
     customVocab: [],
     bestGameScores: {
       whack: 0,
@@ -87,6 +108,10 @@ export function loadState(): AppState {
       ...parsed,
       profile: { ...defaults.profile, ...(parsed.profile || {}) },
       bestGameScores: { ...defaults.bestGameScores, ...(parsed.bestGameScores || {}) },
+      vocabReview: parsed.vocabReview || {},
+      completedPlanDays: Array.isArray(parsed.completedPlanDays) ? parsed.completedPlanDays : [],
+      weeklyMissions: parsed.weeklyMissions || { weekKey: '', claimedIds: [] },
+      examDayHistory: Array.isArray(parsed.examDayHistory) ? parsed.examDayHistory : [],
       daily,
       streakDays: streak,
       lastStudyDate: today,
@@ -158,6 +183,109 @@ export function addCustomVocabItem(state: AppState, item: VocabItem): AppState {
   };
 }
 
+export const LEITNER_INTERVALS_DAYS = [0, 1, 3, 7, 14] as const;
+
+export function recordVocabReview(
+  state: AppState,
+  vocabId: string,
+  rating: VocabReviewRating,
+  todayKey: string = getTodayKey()
+): AppState {
+  const prevMap = state.vocabReview || {};
+  const prev = prevMap[vocabId];
+  const prevBox = prev ? prev.box : 0;
+
+  let nextBox = 0;
+  let intervalDays = 0;
+  if (rating === 'again') {
+    nextBox = 0;
+    intervalDays = 0;
+  } else if (rating === 'hard') {
+    nextBox = 1;
+    intervalDays = 1;
+  } else {
+    nextBox = Math.min(4, Math.max(prevBox + 1, 2));
+    intervalDays = LEITNER_INTERVALS_DAYS[nextBox];
+  }
+
+  const nextEntry: VocabReviewEntry = {
+    box: nextBox,
+    lastReviewedDate: todayKey,
+    nextReviewDate: addDaysKey(intervalDays, todayKey),
+  };
+
+  let masteredVocabIds = state.masteredVocabIds;
+  if (rating === 'again') {
+    masteredVocabIds = masteredVocabIds.filter((id) => id !== vocabId);
+  } else if (nextBox >= 3 && !masteredVocabIds.includes(vocabId)) {
+    masteredVocabIds = [vocabId, ...masteredVocabIds];
+  }
+
+  const savedVocabIds = state.savedVocabIds.includes(vocabId)
+    ? state.savedVocabIds
+    : [vocabId, ...state.savedVocabIds];
+
+  return {
+    ...state,
+    savedVocabIds,
+    masteredVocabIds,
+    vocabReview: {
+      ...prevMap,
+      [vocabId]: nextEntry,
+    },
+    daily: {
+      ...state.daily,
+      date: todayKey,
+      vocabReviewed: state.daily.vocabReviewed + 1,
+    },
+  };
+}
+
+export function getDueVocabIds(
+  allVocabIds: string[],
+  savedVocabIds: string[],
+  vocabReview: Record<string, VocabReviewEntry> | undefined,
+  todayKey: string = getTodayKey()
+): string[] {
+  const reviewMap = vocabReview || {};
+  const candidateSet = new Set<string>([...savedVocabIds, ...Object.keys(reviewMap)]);
+  const validSet = new Set(allVocabIds);
+  const due: string[] = [];
+
+  for (const id of candidateSet) {
+    if (!validSet.has(id)) continue;
+    const entry = reviewMap[id];
+    if (!entry || entry.nextReviewDate <= todayKey) {
+      due.push(id);
+    }
+  }
+  return due;
+}
+
+export function toggleStudyPlanDay(state: AppState, day: number): { state: AppState; bonusGranted: boolean } {
+  const current = state.completedPlanDays || [];
+  const exists = current.includes(day);
+  if (exists) {
+    return {
+      state: { ...state, completedPlanDays: current.filter((d) => d !== day) },
+      bonusGranted: false,
+    };
+  }
+  return {
+    state: {
+      ...state,
+      coins: state.coins + 30,
+      completedPlanDays: [...current, day].sort((a, b) => a - b),
+      daily: {
+        ...state.daily,
+        date: getTodayKey(),
+        minutesStudied: state.daily.minutesStudied + 15,
+      },
+    },
+    bonusGranted: true,
+  };
+}
+
 export function getBestShieldsByExam(attempts: AttemptRecord[]): Record<string, number> {
   const map: Record<string, number> = {};
   for (const a of attempts) {
@@ -213,6 +341,8 @@ export function importStateJson(json: string): AppState | null {
       ...parsed,
       profile: { ...defaults.profile, ...parsed.profile },
       bestGameScores: { ...defaults.bestGameScores, ...(parsed.bestGameScores || {}) },
+      vocabReview: parsed.vocabReview || {},
+      completedPlanDays: Array.isArray(parsed.completedPlanDays) ? parsed.completedPlanDays : [],
     };
   } catch {
     return null;
